@@ -1,4 +1,4 @@
-<!doctype html>
+      <!doctype html>
 <html lang="pt">
 <head>
 <meta charset="utf-8">
@@ -71,7 +71,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backgroun
 .card{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;text-align:left;display:block;width:100%;box-shadow:var(--shadow)}
 .cover{position:relative;aspect-ratio:16/9;max-width:100%;display:grid;place-items:center;overflow:hidden}
 .cover svg.pl{width:46%;max-width:180px}
-  .cover .tag{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.92);color:#2E1F15;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+.cover .tag{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.92);color:#2E1F15;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
 .favb{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;color:#2E1F15}
 .favb svg{width:20px;height:20px}
 .favb[aria-pressed="true"]{color:var(--terra)}
@@ -154,7 +154,7 @@ textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-r
 .ord .ph{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;flex:none}
 .ord .ph svg{width:70%}
 .ord>div:nth-child(2){flex:1;min-width:0}
-  .acts{display:flex;gap:8px;margin-top:10px}
+.acts{display:flex;gap:8px;margin-top:10px}
 .acts .btn{padding:10px 12px;font-size:14px}
 
 /* reviews */
@@ -231,7 +231,7 @@ const R=[
   {cat:'Pratos',items:[
   {id:'m3',name:'Arroz de tamboril',desc:'Malandrinho, com gambas e coentros.',price:19.9,hue:14},
   {id:'m4',name:'Robalo grelhado',desc:'Com legumes e batata cozida.',price:22.5,hue:200},
-      {id:'m5',name:'Cataplana de marisco (2 pessoas)',desc:'Amêijoa, gamba, mexilhão e peixe do dia.',price:46,hue:20}]}],
+  {id:'m5',name:'Cataplana de marisco (2 pessoas)',desc:'Amêijoa, gamba, mexilhão e peixe do dia.',price:46,hue:20}]}],
  reviews:[{u:'Inês C.',r:5,t:'A cataplana chegou à mesa mesmo à hora marcada. Excelente.',d:'há 5 dias'},{u:'Pedro L.',r:5,t:'Peixe fresquíssimo.',d:'há 2 semanas'}]},
 {id:'oliveira',name:'Casa Oliveira',cuisine:'Vegetariana',city:'Príncipe Real, Lisboa',rating:4.6,n:156,price:2,dist:'900 m',hue:96,hours:'12:00–15:00 · 19:00–22:00',addr:'Rua da Escola Politécnica 88',
  menu:[{cat:'Pratos',items:[
@@ -314,7 +314,7 @@ const stars=n=>'★'.repeat(Math.round(n))+'☆'.repeat(5-Math.round(n));
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2200)}
 
 /* Navegação */
-  const navItems=[['home','Descobrir',ic.home],['favs','Favoritos',ic.heart],['orders','Reservas',ic.cal],['me','Perfil',ic.user]];
+const navItems=[['home','Descobrir',ic.home],['favs','Favoritos',ic.heart],['orders','Reservas',ic.cal],['me','Perfil',ic.user]];
 function navKey(){return ['rest','order','cart','reserve','pay','done','account'].includes(S.screen)?'home':S.screen}
 function header(){
   const k=navKey();
@@ -373,7 +373,7 @@ function restaurant(){
   <div class="cartbar"><button class="btn" data-a="reserve"><span>Reservar mesa</span><span>1.º escolha a mesa, depois os pratos</span></button></div>`;
 }
 const STEPS=['Mesa','Pedido','Resumo','Pagamento'];
-  function prog(n){return `<div class="progress" aria-label="Passo ${n} de 4: ${STEPS[n-1]}">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`}
+function prog(n){return `<div class="progress" aria-label="Passo ${n} de 4: ${STEPS[n-1]}">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`}
 function summary(r,withBtn,label,act){
   const items=Object.entries(S.cart).map(([id,q])=>`<div class="line"><span>${q} × ${dishIndex[id].name}</span><span class="num">${eur(dishIndex[id].price*q)}</span></div>`).join('');
   const tot=cartTotal();const disc=S.usePts?Math.min(S.points,Math.floor(tot*20))/20:0;
@@ -427,7 +427,7 @@ function pay(){
   return `<button class="back" data-a="go" data-v="cart">← Resumo</button>${prog(4)}
   <div class="two"><div><h1 style="font-size:28px;margin-bottom:12px">Pagamento</h1>
   <div class="panel"><h3>Quando preparar os pratos</h3>
-    ${[['hora','Para a hora da reserva','A cozinha começa antes, para estar pronto quando chegar.'],['chegada','Só quando eu chegar','Paga agora, mas a cozinha só começa quando chegar ao restaurante. Espera uns minutos à mesa.']].map(([k,t,d])=>`<button class="method" data-a="prep" data-v="${k}" aria-pressed="${S.prep===k}"><span class="mi">${k==='hora'?'⏱':'🚪'}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
+  ${[['hora','Para a hora da reserva','A cozinha começa antes, para estar pronto quando chegar.'],['chegada','Só quando eu chegar','Paga agora, mas a cozinha só começa quando chegar ao restaurante. Espera uns minutos à mesa.']].map(([k,t,d])=>`<button class="method" data-a="prep" data-v="${k}" aria-pressed="${S.prep===k}"><span class="mi">${k==='hora'?'⏱':'🚪'}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
   <div class="panel"><h3>Forma de pagamento</h3>
   ${[['mbway','MB','MB WAY','Pague no telemóvel'],['card','VISA','Cartão','Débito ou crédito'],['ref','REF','Referência Multibanco','Válida durante 1 hora']].map(([k,i,t,d])=>`<button class="method" data-a="method" data-v="${k}" aria-pressed="${S.method===k}"><span class="mi">${i}</span><span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>
   ${ON?'':`<div class="panel"><h3>Pontos Prato</h3><button class="method" data-a="pts" aria-pressed="${S.usePts}"><span class="mi">★</span><span><b>Usar ${Math.min(S.points,Math.floor(s.tot*20))} pontos</b><small>Desconto de ${eur(maxDisc)} · tem ${S.points} pontos</small></span></button></div>`}</div>
@@ -465,7 +465,7 @@ function orders(){
     ${o.claim&&up?`<div class="meta">Chegada indicada às ${o.claim.slice(11)}. O restaurante foi avisado.</div>`:''}${o.dispute==='aberta'?'<div class="note">A sua contestação está a ser analisada pela administração. O valor fica retido até haver decisão.</div>':o.dispute==='resolvida_cliente'?'<div class="note">A administração deu-lhe razão: o valor foi devolvido.</div>':o.dispute==='resolvida_restaurante'?'<div class="meta">A administração confirmou a falta.</div>':''}
     ${o.canConfirm?`<div class="note"><b>O serviço correu bem?</b> O pagamento ao restaurante fica retido até confirmar, ou até passarem ${Math.max(1,Math.round(o.left/60))} h sem queixa.</div>`:''}${o.canReport&&!o.canConfirm?'<div class="note">O serviço não avançou? Pode reportar o problema. O pagamento fica retido até a administração decidir.</div>':''}
     ${S.pb===i?`<div class="panel" style="margin-top:8px"><h3>O que aconteceu?</h3><textarea id="pbn" placeholder="Conte-nos o problema (o que pediu, o que faltou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendProblem" data-v="${i}">Enviar problema</button><button class="btn ghost" data-a="noProblem">Fechar</button></div></div>`:''}
-        ${S.ct===i?`<div class="panel" style="margin-top:8px"><h3>Eu estive lá</h3><textarea id="ctn" placeholder="Conte-nos o que aconteceu (hora a que chegou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendContest" data-v="${i}">Enviar contestação</button><button class="btn ghost" data-a="noContest">Fechar</button></div></div>`:''}
+    ${S.ct===i?`<div class="panel" style="margin-top:8px"><h3>Eu estive lá</h3><textarea id="ctn" placeholder="Conte-nos o que aconteceu (hora a que chegou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendContest" data-v="${i}">Enviar contestação</button><button class="btn ghost" data-a="noContest">Fechar</button></div></div>`:''}
     <div class="acts">${o.canConfirm?`<button class="btn" data-a="okpay" data-v="${i}">Está tudo bem</button>`:''}${o.canReport?`<button class="btn ghost" data-a="problem" data-v="${i}">Houve um problema</button>`:''}${o.canCheckin?`<button class="btn" data-a="checkin" data-v="${i}">Já cheguei</button>`:''}${o.canContest?`<button class="btn ghost" data-a="contest" data-v="${i}">Contestar falta</button>`:''}${up?`<button class="btn sec" data-a="ticket" data-v="${i}">Ver código</button>${ON?`<button class="btn ghost" data-a="cancel" data-v="${i}">Cancelar</button>`:''}`:`<button class="btn sec" data-a="repeat" data-v="${i}">Repetir pedido</button>`}${!up&&!o.rated?`<button class="btn" data-a="rate" data-v="${i}">Avaliar</button>`:''}${o.rated&&!ON?'<span class="pill" style="align-self:center">Avaliado</span>':''}</div></div>`}).join('')+`</div>`;
 }
 function me(){
@@ -511,7 +511,7 @@ async function loadData(){
     const full=await Promise.all(list.map(async r=>{
       const menu=await OSP.get('/api/restaurantes/'+encodeURIComponent(r.id)+'/menu');
       const cats=[];
-            menu.forEach(d=>{let c=cats.find(x=>x.cat===d.category);if(!c)cats.push(c={cat:d.category,items:[]});
+      menu.forEach(d=>{let c=cats.find(x=>x.cat===d.category);if(!c)cats.push(c={cat:d.category,items:[]});
         c.items.push({id:r.id+':'+d.id,name:d.name,desc:d.description||'',price:OSP.cents(d.priceCents),hue:hueOf(d.id),out:d.soldOut})});
       return {id:r.id,name:r.name,cuisine:r.cuisine,city:r.city,addr:r.address,rating:0,n:0,price:2,dist:'',hue:hueOf(r.id),
         hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,menu:cats,reviews:[]};
@@ -521,9 +521,30 @@ async function loadData(){
   }catch(e){S.err=e.message}
   S.loading=false;render();
 }
+async function quietReload(){
+  if(!ON||S.busy||S.loading||document.hidden)return;
+  const ae=document.activeElement;if(ae&&['INPUT','TEXTAREA'].includes(ae.tagName))return;
+  if(!['home','rest','favs'].includes(S.screen))return;
+  try{
+    const list=await OSP.get('/api/restaurantes');
+    const full=await Promise.all(list.map(async r=>{
+      const menu=await OSP.get('/api/restaurantes/'+encodeURIComponent(r.id)+'/menu');
+      const cats=[];
+      menu.forEach(d=>{let c=cats.find(x=>x.cat===d.category);if(!c)cats.push(c={cat:d.category,items:[]});
+        c.items.push({id:r.id+':'+d.id,name:d.name,desc:d.description||'',price:OSP.cents(d.priceCents),hue:hueOf(d.id),out:d.soldOut})});
+      const old=R.find(x=>x.id===r.id);
+      return {id:r.id,name:r.name,cuisine:r.cuisine,city:r.city,addr:r.address,rating:old?old.rating:0,n:old?old.n:0,price:2,dist:'',hue:hueOf(r.id),
+        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,menu:cats,reviews:old?old.reviews:[]};
+    }));
+    if(S.busy||S.loading)return;
+    R.length=0;R.push(...full);indexData();render();
+  }catch(e){}
+}
+setInterval(quietReload,45000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)quietReload()});
 /* ---------- Tempo real: horas e menu atualizados assim que o restaurante ou outro cliente mudam algo ---------- */
 function syncLive(){
-  const want=ON&&['reserve','order','cart','pay'].includes(S.screen)&&S.crid?S.crid:null;
+  const want=!ON?null:(['reserve','order','cart','pay'].includes(S.screen)&&S.crid?S.crid:(S.screen==='rest'&&S.rid?S.rid:null));
   if(want===S.liveRid)return;
   if(S.liveStop){S.liveStop();S.liveStop=null}
   S.liveRid=want;S.liveOk=false;
@@ -532,8 +553,8 @@ function syncLive(){
 }
 let liveTimer=null;
 function onLive(rid,tipo){
-  if(S.busy||rid!==S.crid)return;              // a confirmar a minha própria reserva: não interromper
-  clearTimeout(liveTimer);liveTimer=setTimeout(()=>{tipo==='menu'?refreshMenu(rid):refreshSlots()},150);
+  if(S.busy||rid!==S.liveRid)return;           // a confirmar a minha própria reserva: não interromper
+  clearTimeout(liveTimer);liveTimer=setTimeout(()=>{tipo==='menu'?refreshMenu(rid):(rid===S.crid&&S.screen!=='rest'&&refreshSlots())},150);
 }
 async function refreshSlots(){
   const r=rest(S.crid);if(!r||S.busy)return;
@@ -601,7 +622,7 @@ document.addEventListener('click',e=>{
       const earned=Math.floor(s.pay);
       if(S.usePts)S.points-=Math.round(s.disc*20);
       S.points+=earned;
-        S.orders.unshift({prep:S.prep,code,rid:r.id,when:dayLabel(ds[S.date],S.date)+' · '+S.time,people:S.party,items:Object.entries(S.cart),total:s.pay,status:'Confirmado',rated:false,earned});
+      S.orders.unshift({prep:S.prep,code,rid:r.id,when:dayLabel(ds[S.date],S.date)+' · '+S.time,people:S.party,items:Object.entries(S.cart),total:s.pay,status:'Confirmado',rated:false,earned});
       S.cur=0;S.cart={};S.time=null;S.usePts=false;S.note='';S.prep='hora';go('done');break}
     case 'ticket':S.cur=+v||0;go('done');break;
     case 'reload':loadData();break;
