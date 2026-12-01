@@ -759,7 +759,23 @@ async function doCancel(i){
   catch(e){toast(e.message)}
 }
 
-if(ON)loadData();else render();
+/* Acesso restrito (fase de testes): só pede código se o servidor tiver ACESSO_CLIENTE definido */
+async function gate(){
+  let ex=false;try{ex=(await OSP.get('/api/acesso')).exigido}catch(e){}
+  if(!ex)return true;
+  try{const k=OSP.store.get('osp_acesso');if(k){await OSP.post('/api/acesso',{codigo:k});return true}}catch(e){if(e.status!==401)return true}
+  return new Promise(ok=>{
+    const d=document.createElement('div');
+    d.style.cssText='position:fixed;inset:0;z-index:9998;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px';
+    d.innerHTML='<form style="max-width:340px;width:100%;text-align:center"><h1 style="font:800 28px Bricolage Grotesque,system-ui;margin:0 0 8px;color:var(--ink)">O Seu Prato</h1><p style="color:var(--muted);margin:0 0 18px">Acesso reservado durante a fase de testes. Introduza o código que recebeu.</p><input id="ac" type="password" autocomplete="off" placeholder="Código de acesso" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--muted);border-radius:12px;font:16px system-ui;background:var(--surface);color:var(--ink)"><p id="acm" style="color:#B3261E;min-height:20px;margin:8px 0"></p><button class="btn" style="width:100%">Entrar</button></form>';
+    document.body.appendChild(d);
+    const f=d.querySelector('form'),i=d.querySelector('#ac'),m=d.querySelector('#acm');i.focus();
+    f.onsubmit=async e=>{e.preventDefault();m.textContent='';
+      try{await OSP.post('/api/acesso',{codigo:i.value});OSP.store.set('osp_acesso',i.value);d.remove();ok(true)}
+      catch(er){m.textContent=er.message}};
+  });
+}
+(async()=>{if(ON&&!(await gate()))return;if(ON)loadData();else render()})();
 </script>
 
 </body>
