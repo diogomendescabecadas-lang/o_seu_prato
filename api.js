@@ -1,5 +1,5 @@
 /* O servidor de O Seu Prato (Render). Para usar outro, abra a página com ?api=https://endereco */
-window.OSP_API_DEFAULT = window.OSP_API_DEFAULT || 'https://o-seu-prato-api.onrender.com';
+window.OSP_API_DEFAULT = window.OSP_API_DEFAULT || 'https://api.oseuprato.pt';
 /* Ligação ao servidor de O Seu Prato.
    Sem endereço configurado, as páginas funcionam como demonstração (dados de exemplo).
    Para ligar: abrir a página com ?api=https://endereco-do-servidor   (e ?api=off para desligar). */
