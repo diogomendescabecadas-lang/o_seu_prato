@@ -7,11 +7,11 @@
   var TOK = function () { return OSP.store.get(ROLE === 'restaurante' ? 'osp_rkey' : 'osp_token') || undefined; };
   var H = [], busy = false, teamBtn = null, formOpen = false;
   var GREET = ROLE === 'restaurante'
-    ? 'Olá! Sou o assistente automático de O Seu Prato. Posso ajudar com reservas, cozinha, mesas, menu e stock. Como posso ajudar?'
-    : 'Olá! Sou o assistente automático de O Seu Prato. Posso ajudar com reservas, pagamentos, cancelamentos e chegada ao restaurante. Como posso ajudar?';
+    ? 'Olá! Sou o assistente automático de O Seu Prato. Posso ajudar com reservas, take away, cozinha, mesas, menu, stock e finanças. Como posso ajudar?'
+    : 'Olá! Sou o assistente automático de O Seu Prato. Posso ajudar com reservas, take away, pagamentos, dividir a conta, cancelamentos e chegada ao restaurante. Como posso ajudar?';
   var CHIPS = ROLE === 'restaurante'
-    ? ['Não vejo uma reserva', 'Como marco uma falta?', 'Como fecho uma mesa?', 'A minha chave não funciona']
-    : ['Onde está a minha reserva?', 'Como cancelo uma reserva?', 'O pagamento falhou', 'Já cheguei ao restaurante'];
+    ? ['Não vejo uma reserva', 'Como marco uma falta?', 'Como fecho uma mesa?', 'Como funciona o take away?', 'A minha chave não funciona']
+    : ['Onde está a minha reserva?', 'Como cancelo uma reserva?', 'O pagamento falhou', 'Como divido a conta?', 'Como funciona o take away?', 'Já cheguei ao restaurante'];
 
   function el(tag, attrs, text) {
     var e = document.createElement(tag);

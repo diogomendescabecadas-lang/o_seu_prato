@@ -15,8 +15,9 @@ function confirmBtn(key,label,act,id,cls){
   return `<button class="btn ${cls||'ghost'}" data-a="ask" data-v="${key}">${label}</button>`;
 }
 
+const OSPLOGO='<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#C0502D"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#FFF1DC" stroke-width="2"/><path d="M16 9v14M12 9v5a4 4 0 008 0V9" fill="none" stroke="#FFF1DC" stroke-width="1.6" stroke-linecap="round" transform="scale(.6) translate(10.6 10.6)"/></svg><span>O Seu Prato</span>';
 function header(){
-  return `<header class="top"><div class="brand"><div class="lg">O</div><div><b>O Seu Prato<span class="badge-admin">Admin</span></b><small>Administração da plataforma</small></div></div><span style="display:flex;gap:8px;align-items:center">${ON?'<button class="btn ghost" data-a="logout">Sair</button>':''}<button class="themebtn" data-a="theme" aria-label="Alternar tema">◐</button></span></header>
+  return `<header class="top"><div class="brand"><div><b>Administração<span class="badge-admin">Admin</span></b><small>Plataforma O Seu Prato</small></div></div><span style="display:flex;gap:8px;align-items:center">${ON?'<button class="btn ghost" data-a="logout">Sair</button>':''}<button class="themebtn" data-a="theme" aria-label="Alternar tema">◐</button><span class="osplogo" style="margin-left:6px">${OSPLOGO}</span></span></header>
   <nav class="tabs" role="tablist">${tabsDef().map(([k,l,c])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${S.tab===k}">${l}${c?`<span class="cnt">${c}</span>`:''}</button>`).join('')}</nav>`;
 }
 

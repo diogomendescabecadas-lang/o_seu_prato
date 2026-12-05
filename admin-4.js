@@ -15,7 +15,7 @@ function rel(){
 }
 function topMethod(){const m={};RES.forEach(r=>m[r.m]=(m[r.m]||0)+1);const e=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];return e?e[0]:'—'}
 function loginView(){
-  return `<main style="max-width:420px;margin:60px auto 0"><div class="panel"><h2 class="sec" style="margin-top:0">Administração</h2>
+  return `<header class="top"><span></span><div class="osplogo">${OSPLOGO}</div></header><main style="max-width:420px;margin:60px auto 0"><div class="panel"><h2 class="sec" style="margin-top:0">Administração</h2>
   <p class="meta">Introduza a chave de administração.</p>
   <input id="ak" type="password" autocomplete="off" placeholder="Chave de administração" style="width:100%;min-height:48px;margin:8px 0">
   ${S.err?`<div class="meta" style="color:var(--danger)">${esc(S.err)}</div>`:''}

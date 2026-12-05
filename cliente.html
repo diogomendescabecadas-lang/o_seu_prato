@@ -172,7 +172,7 @@ textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-r
 .stars button.on{color:var(--gold)}
 .empty{text-align:center;color:var(--muted);padding:36px 12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:50;max-width:90%}
-.themebtn{width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
+.rside .logo{margin-left:6px}.themebtn{width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
 .themebtn svg{width:18px;height:18px}
 .rside{display:flex;gap:8px;align-items:center}
 
@@ -330,9 +330,8 @@ const navItems=[['home','Descobrir',ic.home],['favs','Favoritos',ic.heart],['ord
 function navKey(){return ['rest','order','cart','reserve','pay','done','account'].includes(S.screen)?'home':S.screen}
 function header(){
   const k=navKey();
-  return `<header class="top"><button class="logo" data-a="go" data-v="home" aria-label="O Seu Prato, início">${logo}<span>O Seu Prato</span></button>
-  <div class="rside"><nav class="dnav" aria-label="Principal">${navItems.map(([id,l])=>`<button data-a="go" data-v="${id}" ${k===id?'aria-current="page"':''}>${l}</button>`).join('')}</nav>
-  <span id="ap-slot" style="display:inline-flex"></span><button class="themebtn" data-a="theme" aria-label="Alternar tema">${ic.moon}</button></div></header>`;
+  return `<header class="top"><nav class="dnav" aria-label="Principal">${navItems.map(([id,l])=>`<button data-a="go" data-v="${id}" ${k===id?'aria-current="page"':''}>${l}</button>`).join('')}</nav>
+  <div class="rside" style="margin-left:auto"><span id="ap-slot" style="display:inline-flex"></span><button class="themebtn" data-a="theme" aria-label="Alternar tema">${ic.moon}</button><button class="logo" data-a="go" data-v="home" aria-label="O Seu Prato, início">${logo}<span>O Seu Prato</span></button></div></header>`;
 }
 function bnav(){
   const k=navKey();
