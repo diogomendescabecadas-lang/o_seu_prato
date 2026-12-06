@@ -1,5 +1,5 @@
 /* O Seu Prato: service worker. Guarda só o "casco" da app (páginas e ficheiros próprios). Nunca guarda pedidos à API. */
-const V = 'osp-v3';
+const V = 'osp-v4';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

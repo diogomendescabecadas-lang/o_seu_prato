@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}.osp-bar{padding:8px 16px;font:600 13px system-ui,sans-serif}.osp-bar a{color:inherit;opacity:.7;text-decoration:none}.osplogo{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:800;font-size:18px;letter-spacing:-.02em;white-space:nowrap;flex:none;margin-left:auto;color:var(--ink)}.osplogo svg{width:30px;height:30px;flex:none}@media(max-width:360px){.osplogo span{display:none}}
+.mapbox{height:min(55vh,420px);min-height:280px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--surface2);position:relative;z-index:0}
+.pin{background:none;border:0}.pin span{display:block;width:26px;height:26px;border-radius:50% 50% 50% 0;background:var(--terra);transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 </style>
 <title>O Seu Prato Restaurante</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
@@ -175,12 +177,13 @@ const initial=()=>[
  mk('OSP-B8','21:30','Sónia Lima',4,[['t3',4]],'confirmada','novo',null,'Alergia: frutos secos.'),
  mk('OSP-B9','19:30','Pedro Dias',2,[['t4',2]],'cancelada','novo',null)
 ];
+const CATS=['Entradas','Pratos principais','Sobremesas','Bebidas','Refrigerantes e águas','Vinhos'];
 let MENU=[
  {id:'t1',cat:'Entradas',name:'Pastéis de bacalhau',price:7.5,stock:24,on:true},
  {id:'t2',cat:'Entradas',name:'Alheira assada',price:8.5,stock:12,on:true},
- {id:'t3',cat:'Pratos',name:'Arroz de pato',price:15.5,stock:14,on:true},
- {id:'t4',cat:'Pratos',name:'Bacalhau à lagareiro',price:18.9,stock:3,on:true},
- {id:'t5',cat:'Pratos',name:'Bochechas de porco',price:16.5,stock:0,on:false},
+ {id:'t3',cat:'Pratos principais',name:'Arroz de pato',price:15.5,stock:14,on:true},
+ {id:'t4',cat:'Pratos principais',name:'Bacalhau à lagareiro',price:18.9,stock:3,on:true},
+ {id:'t5',cat:'Pratos principais',name:'Bochechas de porco',price:16.5,stock:0,on:false},
  {id:'t6',cat:'Sobremesas',name:'Pudim abade de priscos',price:5.5,stock:18,on:true}];
 let REV=ON?[]:[
  {id:1,u:'Marta S.',r:5,t:'O arroz de pato estava quente e pronto mal nos sentámos. Muito prático.',d:'há 2 dias',reply:''},
@@ -325,6 +328,64 @@ function mesas(){
   <div class="tables">${TABLES.map(t=>{const b=tableBusy(t.id),s=tableSoon(t.id);
    return `<div class="tb ${b?'occ':s?'soon':''}"><h4>${t.id}</h4><small>${t.n} lugares${t.online?'':' · fechada online'}</small>${b?`<b style="font-size:14px">${esc(b.name)}</b><small>${b.party} pess. · ${b.st==='chegou'?'à espera':'servida'}</small>`:s?`<b style="font-size:14px">${s.time} · ${esc(s.name)}</b><small>${s.party} pess.</small>`:'<small style="margin-top:8px">Disponível</small>'}</div>`}).join('')}</div>`;
 }
+/* ---------- Localização no mapa ---------- */
+let LM=null,LMK=null;
+function locPanel(){
+  const i=S.info||{};
+  if(!S.loc)S.loc=ON&&i.lat!=null?{lat:i.lat,lng:i.lng}:null;
+  const has=ON?i.lat!=null:!!S.locSaved;
+  return `<h2 class="sec">Localização no mapa</h2><div class="panel">
+  <p class="meta" style="margin:0 0 8px">Os clientes veem o seu restaurante no mapa e podem pedir direções. ${has?'<b>Localização definida.</b>':'<b>Ainda não definiu a localização.</b> Sem ela, o restaurante não aparece no mapa.'}</p>
+  <div class="form"><label class="lbl" style="flex:1 1 100%">Morada completa<input type="text" id="loc-q" value="${esc(S.locQ??((i.address?i.address+', ':'')+(i.city||'')))}" placeholder="Rua, número, localidade" autocomplete="off"></label>
+  <button class="btn ghost" data-a="locfind">Procurar no mapa</button></div>
+  <div id="map" class="mapbox" style="margin-top:10px" role="application" aria-label="Mapa para marcar a localização"></div>
+  <p class="meta" id="loc-msg" style="margin:8px 0">Procure a morada ou toque no mapa para marcar o sítio exato da entrada. Pode arrastar o marcador.</p>
+  <button class="btn" data-a="locsave">Guardar localização</button></div>`;
+}
+function ensureLeaflet(){return window.L?Promise.resolve():new Promise((ok,ko)=>{const l=document.createElement('link');l.rel='stylesheet';l.href='leaflet.css';document.head.appendChild(l);const s=document.createElement('script');s.src='leaflet.js';s.onload=ok;s.onerror=()=>ko(new Error('Não foi possível carregar o mapa.'));document.head.appendChild(s)})}
+function locSetPoint(lat,lng,zoom){
+  S.loc={lat,lng};
+  if(!LM)return;
+  if(!LMK){LMK=L.marker([lat,lng],{draggable:true,icon:L.divIcon({className:'pin',html:'<span></span>',iconSize:[26,26],iconAnchor:[13,26]})}).addTo(LM);LMK.on('dragend',()=>{const q=LMK.getLatLng();S.loc={lat:q.lat,lng:q.lng}})}
+  else LMK.setLatLng([lat,lng]);
+  if(zoom)LM.setView([lat,lng],zoom,{animate:false});
+}
+function locMapInit(){
+  const el=document.getElementById('map');
+  if(!el){if(LM){try{LM.stop();LM.remove()}catch(e){}LM=null;LMK=null}return}
+  if(LM&&LM.getContainer()!==el){try{LM.stop();LM.remove()}catch(e){}LM=null;LMK=null}
+  const q=document.getElementById('loc-q');if(q)q.addEventListener('input',e=>S.locQ=e.target.value);
+  ensureLeaflet().then(()=>{
+    const el2=document.getElementById('map');if(!el2||LM)return;
+    LM=L.map(el2).setView(S.loc?[S.loc.lat,S.loc.lng]:[39.6,-8.0],S.loc?17:6);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(LM);
+    LM.on('click',e=>locSetPoint(e.latlng.lat,e.latlng.lng));
+    if(S.loc)locSetPoint(S.loc.lat,S.loc.lng);
+    const m=LM;setTimeout(()=>{try{if(m===LM)m.invalidateSize({animate:false})}catch(e){}},80);
+  }).catch(e=>{const m=document.getElementById('map');if(m)m.innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
+}
+async function locAction(a){
+  const msg=document.getElementById('loc-msg');const say=t=>{if(msg)msg.textContent=t};
+  if(a==='locfind'){
+    const q=((document.getElementById('loc-q')||{}).value||'').trim();if(!q){say('Escreva a morada.');return}
+    say('A procurar…');
+    try{
+      const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=pt&q='+encodeURIComponent(q),{headers:{'Accept-Language':'pt'}});
+      const j=await r.json();
+      if(!j.length){say('Não encontrei esta morada. Tente só com a rua e a localidade, ou toque no mapa para marcar o sítio.');return}
+      await ensureLeaflet();locSetPoint(+j[0].lat,+j[0].lon,17);
+      say('Encontrado: '+j[0].display_name+'. Confirme o marcador e arraste-o se for preciso.');
+    }catch(e){say('Não foi possível procurar agora. Toque no mapa para marcar o sítio.')}
+    return;
+  }
+  if(!S.loc){say('Primeiro procure a morada ou toque no mapa para marcar o sítio.');return}
+  if(!ON){S.locSaved=true;toast('Localização guardada (demonstração)');render();return}
+  try{
+    const morada=((document.getElementById('loc-q')||{}).value||'').trim();
+    await api('POST','/api/restaurante/localizacao',{lat:S.loc.lat,lng:S.loc.lng,...(morada?{morada}:{})});
+    S.info.lat=S.loc.lat;S.info.lng=S.loc.lng;if(morada)S.info.address=morada;toast('Localização guardada. Os clientes já vos veem no mapa.');render();
+  }catch(e){say(e.message||'Não foi possível guardar.');toast(e.message||'Não foi possível guardar')}
+}
 function stockReport(){
   if(!ON||!S.stk)return '';
   const it=S.stk.items,why={reserva:'Reserva',devolucao:'Devolvido',ajuste:'Ajuste',inicial:'Inicial'};
@@ -334,7 +395,7 @@ function stockReport(){
     (S.stk.recent.slice(0,10).map(m=>`<div class="meta" style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span>${esc(m.dish)} · ${why[m.reason]||m.reason}</span><span>${m.delta>0?'+':''}${m.delta}</span></div>`).join('')||'<span class="meta">Sem movimentos.</span>')+`</div>`;
 }
 function menu(){
-  const cats=['Todos',...new Set(MENU.map(d=>d.cat))];
+  const cats=['Todos',...CATS];
   const l=MENU.filter(d=>S.mf==='Todos'||d.cat===S.mf);
   return `<div class="chips">${cats.map(c=>`<button class="chip" data-a="mf" data-v="${c}" aria-pressed="${S.mf===c}">${c}</button>`).join('')}</div>
   ${ON?`<div class="panel"><h3 style="margin:0 0 6px">Preços e descrições</h3><p class="meta" style="margin:0 0 8px">Só o seu restaurante e a administração da app podem ver e alterar estes valores. Depois de submetidos ficam trancados: para mudar, destranque o prato. Alterar, submeter e trancar exige o PIN do responsável.</p>
@@ -346,6 +407,7 @@ function menu(){
     const st=!d.on?['Indisponível','p-bad']:d.stock<=(d.low??3)?['Stock baixo','p-cheg']:['À venda','p-sent'];
     return `<div class="panel mi"><div style="min-width:0"><h4>${esc(d.name)}</h4><span class="meta">${d.cat}</span></div><span class="pill ${st[1]}">${st[0]}</span>
     ${ON?`<div class="ctl" style="flex:1 1 100%;width:100%"><label class="lbl" style="flex:1 1 100%">Nome do prato<input type="text" id="dn-${d.id}" value="${esc(d.name)}" maxlength="80" ${d.locked?'disabled':''}></label>
+    <label class="lbl">Categoria<select id="dc-${d.id}" ${d.locked?'disabled':''}>${CATS.map(k=>`<option ${k===d.cat?'selected':''}>${k}</option>`).join('')}</select></label>
     <label class="lbl" style="flex:1 1 100%">Descrição (o cliente vê)<textarea id="dd-${d.id}" maxlength="200" ${d.locked?'disabled':''}>${esc(d.desc)}</textarea></label>
     <label class="lbl">Preço (€)<input type="number" id="dp-${d.id}" step="0.01" min="0" value="${d.price}" ${d.locked?'disabled':''}></label>
     ${d.locked?`<span class="pill p-done">Trancado${d.lockedBy==='administração'?' pela administração':''}</span>${d.lockedBy==='administração'?'':`<button class="btn ghost" data-a="unlock" data-v="${d.id}">Destrancar para editar</button>`}`:`<button class="btn" data-a="savedish" data-v="${d.id}">Submeter e trancar</button>`}</div>`:''}
@@ -355,7 +417,7 @@ function menu(){
     <div class="lbl">Disponível<button class="sw" role="switch" aria-checked="${d.on}" data-a="on" data-v="${d.id}" aria-label="Disponível: ${esc(d.name)}"></button></div></div></div>`}).join('')}</div>
   <div><h2 class="sec" style="margin-top:0">Novo prato</h2><div class="panel"><div class="form">
     <label class="lbl" style="flex:1 1 100%">Nome<input type="text" id="nd-name" placeholder="Ex.: Açorda de gambas"></label>
-    <label class="lbl">Categoria<select id="nd-cat">${[...new Set(MENU.map(d=>d.cat))].map(c=>`<option>${c}</option>`).join('')}</select></label>
+    <label class="lbl">Categoria<select id="nd-cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label>
     <label class="lbl">Preço (€)<input type="number" id="nd-price" step="0.1" min="0" value="12.5"></label>
     <label class="lbl">Stock<input type="number" id="nd-stock" min="0" value="10"></label>
     <button class="btn" data-a="newdish">Adicionar ao menu</button></div></div>
@@ -413,8 +475,9 @@ function finReal(){
 function render(){
   if(ON&&!S.key){$('#app').innerHTML=loginView();return}
   if(ON&&S.loading){$('#app').innerHTML='<main><div class="empty">A carregar…</div></main>';return}
-  const body={hoje,reservas,cozinha,mesas,menu,aval,fin}[S.tab]();
+  const body={hoje,reservas,cozinha,mesas:()=>mesas()+locPanel(),menu,aval,fin}[S.tab]();
   $('#app').innerHTML=header()+`<main>${body}</main>`;
+  locMapInit();
 }
 const find=c=>S.R.find(r=>r.code===c);
 const ST={confirmada:'confirmada',chegou:'chegou',sentada:'sentada',concluida:'concluida',cancelada:'cancelada',nao_veio:'naoveio'};
@@ -476,7 +539,7 @@ function realAction(a,v){
     case 'chpin':{const o=$('#pin-old').value,n=$('#pin-new').value;if(!/^\d{6}$/.test(o)||!/^\d{6}$/.test(n)){toast('Os PIN têm 6 dígitos');return true}go('/api/restaurante/pin',{pin:n,atual:o},'PIN alterado');return true}
     case 'savedish':{(async()=>{try{const g=x=>document.getElementById(x+v);const price=parseFloat(g('dp-').value);const pin=pinVal();
       if(!(price>=0)){toast('Preço inválido');return}if(!pin)return
-      await api('POST','/api/restaurante/pratos/'+v,{name:g('dn-').value,description:g('dd-').value,priceCents:OSP.toCents(price),pin});
+      await api('POST','/api/restaurante/pratos/'+v,{name:g('dn-').value,category:g('dc-').value,description:g('dd-').value,priceCents:OSP.toCents(price),pin});
       await api('POST','/api/restaurante/pratos/'+v+'/trancar',{trancado:true,pin});toast('Submetido e trancado')}catch(e){toast(e.message)}await loadAll()})();return true}
     case 'unlock':{const pin=pinVal();if(!pin)return true;go('/api/restaurante/pratos/'+v+'/trancar',{trancado:false,pin},'Prato destrancado: já pode editar');return true}
     case 'lockall':{const pin=pinVal();if(!pin)return true;go('/api/restaurante/menu/trancar',{trancado:true,pin},'Menu todo trancado');return true}
@@ -495,13 +558,14 @@ function realAction(a,v){
         toast(was?'Dia aberto a reservas':(r.existingBookings?'Dia fechado. Atenção: '+r.existingBookings+' reserva(s) já confirmada(s) neste dia continuam válidas.':'Dia fechado a reservas'))}catch(e){toast(e.message)}await loadAll()})();return true}
     case 'login':{S.key=($('#rk').value||'').trim();if(!S.key){S.err='Introduza a chave.';render();return true}
       OSP.store.set('osp_rkey',S.key);S.loading=true;S.err='';render();loadAll(true);return true}
-    case 'logout':stopLive();S.key='';OSP.store.set('osp_rkey','');S.info=null;S.R=[];S.ALL=[];render();return true;
+    case 'logout':stopLive();S.key='';S.loc=null;S.locQ=undefined;S.locSaved=false;OSP.store.set('osp_rkey','');S.info=null;S.R=[];S.ALL=[];render();return true;
   }
   return false;
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;
   const a=t.dataset.a,v=t.dataset.v;
+  if(a==='locfind'||a==='locsave'){locAction(a);return}
   if(ON&&realAction(a,v))return;
   switch(a){
     case 'tab':S.tab=v;if(ON&&v==='fin')api('GET','/api/restaurante/financas').then(f=>{S.fin=f;render()}).catch(e=>toast(e.message));break;
