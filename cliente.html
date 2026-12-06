@@ -193,6 +193,7 @@ textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-r
   .two .sticky{position:sticky;top:90px}
 }
 @media (prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-3px)}}
+.ckcard{display:flex;gap:16px;align-items:center;margin:14px 0}.ckw{flex:none;width:140px;text-align:center}.ckd{font-weight:700;font-size:18px;margin-top:2px}.ckinfo{min-width:0;flex:1;display:grid;gap:4px}.ckl{display:flex;justify-content:space-between;gap:8px;font-size:15px;border-top:1px solid var(--line);padding-top:6px}.ckl b{font-size:20px}@media(max-width:420px){.ckcard{flex-direction:column;align-items:stretch}.ckw{margin:0 auto}}
 </style>
 </head>
 <body>
@@ -202,6 +203,7 @@ textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-r
 <div id="toast" class="toast" hidden></div>
 
 <script src="api.js"></script>
+<script src="relogio.js"></script>
 <script>
 const eur=n=>n.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -418,6 +420,7 @@ function listHTML(){
 }
 function home(){
   return `<section class="hero"><h1>Escolha. Reserve. Chegue. <em>Coma.</em></h1><p>Escolha os pratos, reserve mesa e pague antes de sair de casa. Quando chegar, a cozinha já está a preparar a sua refeição.</p></section>
+  ${clockCard()}
   <div class="steps"><div>Escolha<small>os pratos</small></div><div>Reserve<small>a mesa</small></div><div>Chegue<small>à hora</small></div><div>Coma<small>sem espera</small></div></div>
   <label class="search">${ic.search}<input id="q" type="search" placeholder="Restaurante, cozinha ou prato" value="${esc(S.q)}" autocomplete="off"></label>
   <div class="chips" role="group" aria-label="Cozinhas">${cuisines.map(c=>`<button class="chip" data-a="cu" data-v="${c}" aria-pressed="${S.cu===c}">${c}</button>`).join('')}</div>
@@ -443,7 +446,7 @@ function restaurant(){
   }else if(S.tab==='rev'){
     if(!r.n)body=`<div class="empty">Ainda sem avaliações.</div>`;else body=`<div style="margin-top:14px"><div style="display:flex;gap:12px;align-items:baseline"><h2 style="font-size:40px" class="num">${r.rating.toFixed(1)}</h2><span class="star">${stars(r.rating)}</span><span class="meta num">${r.n} avaliações</span></div>`+r.reviews.map(v=>`<div class="rev"><div style="display:flex;justify-content:space-between"><b>${esc(v.u)}</b><span class="meta">${v.d}</span></div><div class="star">${stars(v.r)}</div><p style="margin:4px 0 0">${esc(v.t)}</p></div>`).join('')+`<p class="meta">Só quem concluiu uma refeição pode avaliar.</p></div>`;
   }else{
-    body=`<div class="panel" style="margin-top:14px"><h3>Informação</h3><div class="line"><span>Morada</span><b>${r.addr}</b></div><div class="line"><span>Zona</span><b>${r.city}</b></div><div class="line"><span>Horário</span><b>${r.hours}</b></div><div class="line"><span>Preparação</span><b>A cozinha começa 20 min antes</b></div></div>
+    body=`<div class="panel" style="margin-top:14px"><h3>Informação</h3><div class="line"><span>Morada</span><b>${r.addr}</b></div><div class="line"><span>Zona</span><b>${r.city}</b></div><div class="line"><span>Horário</span><b>${r.hours}</b></div><div class="line"><span>Preparação</span><b>A cozinha começa a preparar antes da hora da reserva. Cancelar é grátis até começar; depois ficam retidos 30%</b></div></div>
     ${r.lat!=null?`<div id="map" class="mapbox small" role="application" aria-label="Localização de ${esc(r.name)}"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" style="text-align:center;text-decoration:none;width:auto;padding-inline:20px" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}" target="_blank" rel="noopener">Como chegar</a>${S.me?'':'<button class="chip" data-a="loc">Mostrar a minha posição</button>'}</div>${distKm(r)!=null?`<p class="meta">A ${fmtKm(distKm(r))} de si, em linha reta.</p>`:''}`:`<p class="meta" style="margin-top:12px">Este restaurante ainda não definiu a localização no mapa.</p>`}`;
   }
   return `<button class="back" data-a="go" data-v="home">← Voltar</button>
@@ -578,11 +581,11 @@ function favs(){
   return `<h1 style="font-size:30px;padding-block:20px 12px">Favoritos</h1>`+(l.length?`<div class="grid">${l.map(restCard).join('')}</div>`:`<div class="empty">Ainda não tem favoritos. Toque no coração de um restaurante para o guardar aqui.</div>`);
 }
 function orders(){
-  return `<h1 style="font-size:30px;padding-block:20px 12px">Reservas e pedidos</h1><div class="grid">`+S.orders.map((o,i)=>{
+  return `<h1 style="font-size:30px;padding-block:20px 12px">Reservas e pedidos</h1>${clockCard()}<div class="grid">`+S.orders.map((o,i)=>{
     const r=rest(o.rid)||{name:'Restaurante',hue:20};const up=o.status==='Confirmado';
     return `<div class="panel"><div class="ord"><div class="ph" style="${bgd(r.hue)}">${plate(r.hue)}</div><div><b>${r.name}</b>${o.tipo==='takeaway'?' <span class="pill">Take away</span>':''}<div class="meta">${o.when}</div><div class="meta num">${o.code} · ${eur(o.total)}</div></div><span class="pill ${up?'':'warn'}">${o.status}</span></div>
     <div class="meta" style="margin-top:8px">${o.items.map(([id,q])=>q+' × '+(dishIndex[id]?dishIndex[id].name:(o.names&&o.names[id])||'prato')).join(', ')}</div>
-    ${o.claim&&up?`<div class="meta">Chegada indicada às ${o.claim.slice(11)}. O restaurante foi avisado.</div>`:''}${o.dispute==='aberta'?'<div class="note">A sua contestação está a ser analisada pela administração. O valor fica retido até haver decisão.</div>':o.dispute==='resolvida_cliente'?'<div class="note">A administração deu-lhe razão: o valor foi devolvido.</div>':o.dispute==='resolvida_restaurante'?'<div class="meta">A administração confirmou a falta.</div>':''}
+    ${up&&o.prepStartAbs!=null?`<div class="meta"><b>Início de preparação: ${o.prepStart}</b> · ${o.prepStarted?'já começou (cancelar custa '+o.cancelPct+'%)':'cancelamento gratuito até lá'}</div>`:''}${o.claim&&up?`<div class="meta">Chegada indicada às ${o.claim.slice(11)}. O restaurante foi avisado.</div>`:''}${o.dispute==='aberta'?'<div class="note">A sua contestação está a ser analisada pela administração. O valor fica retido até haver decisão.</div>':o.dispute==='resolvida_cliente'?'<div class="note">A administração deu-lhe razão: o valor foi devolvido.</div>':o.dispute==='resolvida_restaurante'?'<div class="meta">A administração confirmou a falta.</div>':''}
     ${o.canConfirm?`<div class="note"><b>O serviço correu bem?</b> O pagamento ao restaurante fica retido até confirmar, ou até passarem ${Math.max(1,Math.round(o.left/60))} h sem queixa.</div>`:''}${o.canReport&&!o.canConfirm?'<div class="note">O serviço não avançou? Pode reportar o problema. O pagamento fica retido até a administração decidir.</div>':''}
     ${S.pb===i?`<div class="panel" style="margin-top:8px"><h3>O que aconteceu?</h3><textarea id="pbn" placeholder="Conte-nos o problema (o que pediu, o que faltou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendProblem" data-v="${i}">Enviar problema</button><button class="btn ghost" data-a="noProblem">Fechar</button></div></div>`:''}
     ${S.ct===i?`<div class="panel" style="margin-top:8px"><h3>Eu estive lá</h3><textarea id="ctn" placeholder="Conte-nos o que aconteceu (hora a que chegou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendContest" data-v="${i}">Enviar contestação</button><button class="btn ghost" data-a="noContest">Fechar</button></div></div>`:''}
@@ -623,6 +626,7 @@ function render(){
   const c=$('#ac-c');if(c)c.addEventListener('change',e=>S.acct.ok=e.target.checked);
   syncLive();
   mapInit();
+  OSPClock.tick();
   const at=document.querySelector('.mtabs [aria-pressed="true"]');if(at){const m=at.parentElement;m.scrollLeft=Math.max(0,at.offsetLeft-m.clientWidth/2+at.clientWidth/2)}
 }
 
@@ -705,13 +709,28 @@ async function loadSlots(r){
   catch(e){toast(e.message);S.slotsList[key]=[]}
   loadSlots.busy=null;render();
 }
+/* Relógio e início de preparação */
+function nextPrep(){return (S.orders||[]).filter(o=>o.raw==='confirmada'&&o.prepStartAbs!=null).sort((a,b)=>a.prepStartAbs-b.prepStartAbs)[0]}
+function clockCard(){
+  const o=ON?nextPrep():null;
+  let info='<div class="meta">Quando tiver uma reserva confirmada, vê aqui a que horas começa a preparação do seu prato.</div>';
+  if(o){const r=rest(o.rid)||{name:'Restaurante'};
+    const ready=OSPClock.abs(o.date,o.time);
+    info=`<div class="meta">${esc(r.name)} · ${o.date.slice(8)}/${o.date.slice(5,7)} às ${o.time}</div>
+    <div class="ckl"><span>Início de preparação</span><b class="num">${o.prepStart}</b></div>
+    <div class="meta"><span data-cd="${o.prepStartAbs}" data-pre="Começa daqui a " data-post="A preparação já começou"></span><span data-flip="${o.prepStartAbs}"></span></div>
+    <div class="meta"><span data-cd="${ready}" data-pre="Serviço pronto daqui a " data-post="Serviço pronto"></span></div>
+    <div class="note" style="margin-top:6px">${o.prepStarted?'A preparação já começou: cancelar tem um custo de '+o.cancelPct+'% do valor ('+eur(OSP.cents(o.cancelCents))+').':'Até às '+o.prepStart+' pode cancelar sem qualquer custo.'}</div>`}
+  return `<div class="panel ckcard"><div class="ckw">${OSPClock.svg(150)}<div class="num ckd" id="ck-d"></div></div><div class="ckinfo">${info}</div></div>`;
+}
 const stateLabel={pendente_pagamento:'Por pagar',confirmada:'Confirmado',chegou:'Confirmado',sentada:'Confirmado',concluida:'Concluído',cancelada:'Cancelado',nao_veio:'Não compareceu',expirada:'Expirado'};
 function mapOrder(b){
   return {id:b.id,code:b.code,rid:b.restaurantId,when:b.date.slice(8)+'/'+b.date.slice(5,7)+' · '+b.time,people:b.party,
     items:b.lines.map(l=>[b.restaurantId+':'+l.dishId,l.qty]),names:Object.fromEntries(b.lines.map(l=>[b.restaurantId+':'+l.dishId,l.name])),
-    prep:b.prepMode||'hora',tipo:b.tipo||'mesa',total:OSP.cents(b.totalCents),status:stateLabel[b.status]||b.status,raw:b.status,canCheckin:b.canCheckin,canContest:b.canContest,canConfirm:b.canConfirm,canReport:b.canReport,left:b.reviewLeftMin||0,dispute:b.dispute,claim:b.arrivedClaim,rated:true,earned:Math.floor(b.totalCents/100)};
+    prep:b.prepMode||'hora',tipo:b.tipo||'mesa',total:OSP.cents(b.totalCents),status:stateLabel[b.status]||b.status,raw:b.status,canCheckin:b.canCheckin,canContest:b.canContest,canConfirm:b.canConfirm,canReport:b.canReport,left:b.reviewLeftMin||0,dispute:b.dispute,claim:b.arrivedClaim,rated:true,earned:Math.floor(b.totalCents/100),date:b.date,time:b.time,prepMin:b.prepMin,prepStart:b.prepStart,prepStartAbs:b.prepStartAbs,prepStarted:b.prepStarted,cancelPct:b.cancelCostPct,cancelCents:b.cancelCostCents};
 }
 async function loadOrders(){const l=await OSP.get('/api/reservas',S.token);S.orders=l.map(mapOrder)}
+OSPClock.onFlip=()=>{if(ON&&S.orders&&S.orders.length)loadOrders().then(render).catch(()=>{})};
 function go(s){S.screen=s;window.scrollTo(0,0);render()}
 
 document.addEventListener('click',e=>{
@@ -823,7 +842,7 @@ async function doContest(i){
   catch(e){toast(e.message)}
 }
 async function doCancel(i){
-  const o=S.orders[i];if(!o||!confirm('Cancelar esta reserva? O reembolso depende da antecedência.'))return;
+  const o=S.orders[i];if(!o)return;const cst=o.prepStarted?`A preparação já começou. Se cancelar, ficam retidos ${o.cancelPct}% (${eur(OSP.cents(o.cancelCents))}) e recebe o resto de volta.`:'A preparação ainda não começou. Cancelar não tem qualquer custo.';if(!confirm(cst+'\n\nCancelar esta reserva?'))return;
   try{const r=await OSP.post('/api/reservas/'+o.id+'/cancelar',{},S.token);
     await loadOrders();S.slotsList={};toast('Reserva cancelada. Reembolso: '+eur(OSP.cents(r.refundCents||0)));render()}
   catch(e){toast(e.message)}

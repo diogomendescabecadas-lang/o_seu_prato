@@ -141,6 +141,7 @@ textarea{width:100%;resize:vertical;min-height:64px}
   .tables{grid-template-columns:repeat(5,1fr)}
   .two{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:start}
 }
+.ckcard{display:flex;gap:16px;align-items:center;margin:14px 0}.ckw{flex:none;width:140px;text-align:center}.ckd{font-weight:700;font-size:18px;margin-top:2px}.ckinfo{min-width:0;flex:1;display:grid;gap:4px}.ckl{display:flex;justify-content:space-between;gap:8px;font-size:15px;border-top:1px solid var(--line);padding-top:6px}.ckl b{font-size:20px}.ckset{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.ckset input{width:90px;padding:8px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}@media(max-width:420px){.ckcard{flex-direction:column;align-items:stretch}.ckw{margin:0 auto}}
 </style>
 </head>
 <body>
@@ -150,12 +151,13 @@ textarea{width:100%;resize:vertical;min-height:64px}
 <div id="toast" class="toast" hidden></div>
 
 <script src="api.js"></script>
+<script src="relogio.js"></script>
 <script>
 const eur=n=>n.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const tm=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
-const PREP=20;
+let PREP=20;
 
 const ON=OSP.on;
 let DISH={
@@ -261,6 +263,19 @@ function newBox(){
   const l=newList();if(!l.length)return '';
   return `<div class="panel" style="border-color:var(--terra)"><h2 class="sec" style="margin-top:0">${l.length} ${l.length>1?'novas reservas':'nova reserva'}</h2>${l.map(r=>`<div class="line" style="align-items:center;gap:10px"><div style="min-width:0"><b class="num">${r.date&&r.date!==TODAY()?dLabel(r.date)+' · ':''}${r.time}</b> · ${esc(r.name)}<div class="meta">${isTake(r)?'Take away · recolha às '+r.time:mesaTxt(r)+' · '+r.party+' '+(r.party>1?'pessoas':'pessoa')}</div><div class="meta">Pedido: ${itemsTxt(r)}</div>${r.note?`<div class="alert">${esc(r.note)}</div>`:''}</div><button class="btn sec" data-a="seen" data-v="${r.code}">Vista</button></div>`).join('')}</div>`;
 }
+function clockPanel(){
+  if(!ON)OSPClock.sim={date:TODAY(),min:S.now};
+  const nx=S.R.filter(r=>r.st==='confirmada'&&r.ord==='novo'&&!r.arr).map(r=>({r,s:tm(r.time)-(r.prepMin||PREP)})).sort((a,b)=>a.s-b.s)[0];
+  let info='<div class="meta">Sem preparações por iniciar hoje.</div>';
+  if(nx&&nx.s>=0){const t=OSPClock.abs(TODAY(),hm(nx.s)),rd=OSPClock.abs(TODAY(),nx.r.time);
+    info=`<div class="ckl"><span>Início de preparação</span><b class="num">${hm(nx.s)}</b></div>
+    <div class="meta">${esc(nx.r.name)} · ${nx.r.time}</div>
+    <div class="meta"><b data-cd="${t}" data-pre="Começa daqui a " data-post="Já pode começar a preparar"></b></div>
+    <div class="meta"><span data-cd="${rd}" data-pre="Serviço pronto daqui a " data-post="Hora do serviço"></span></div>`}
+  return `<div class="panel ckcard"><div class="ckw">${OSPClock.svg(150)}<div class="num ckd" id="ck-d"></div></div><div class="ckinfo">${info}
+  <div class="ckset"><label for="prepmin"><b>Tempo de preparação</b> (minutos antes da hora da reserva)</label><div class="acts"><input id="prepmin" type="number" min="5" max="120" step="5" value="${PREP}" inputmode="numeric"><button class="btn" data-a="prepset">Guardar</button></div>
+  <div class="meta">O cliente vê este tempo. Antes de começar, cancela sem custo. Depois de começar, ficam retidos 30%.</div></div></div></div>`;
+}
 function hoje(){
   const act=S.R.filter(active);
   const pend=act.filter(r=>['confirmada','chegou'].includes(r.st));
@@ -270,7 +285,7 @@ function hoje(){
   const rev=act.reduce((a,r)=>a+r.paid,0);
   const seats=TABLES.reduce((a,t)=>a+t.n,0);
   const occ=TABLES.filter(t=>tableBusy(t.id)).reduce((a,t)=>a+t.n,0);
-  return newBox()+`<div class="tiles"><div class="tile"><small>Reservas hoje</small><b class="num">${act.length}</b><span class="num">${pend.length} por chegar</span></div>
+  return clockPanel()+newBox()+`<div class="tiles"><div class="tile"><small>Reservas hoje</small><b class="num">${act.length}</b><span class="num">${pend.length} por chegar</span></div>
   <div class="tile"><small>Pessoas</small><b class="num">${act.reduce((a,r)=>a+(isTake(r)?0:r.party),0)}</b><span>${S.R.filter(r=>!active(r)).length} canceladas</span></div>
   <div class="tile"><small>Pratos por preparar</small><b class="num">${prep}</b><span>encomendas na cozinha</span></div>
   <div class="tile"><small>Pré-pago hoje</small><b class="num">${eur(rev)}</b><span>${Math.round(occ/seats*100)}% da sala ocupada</span></div></div>
@@ -478,6 +493,7 @@ function render(){
   const body={hoje,reservas,cozinha,mesas:()=>mesas()+locPanel(),menu,aval,fin}[S.tab]();
   $('#app').innerHTML=header()+`<main>${body}</main>`;
   locMapInit();
+  OSPClock.tick();
 }
 const find=c=>S.R.find(r=>r.code===c);
 const ST={confirmada:'confirmada',chegou:'chegou',sentada:'sentada',concluida:'concluida',cancelada:'cancelada',nao_veio:'naoveio'};
@@ -495,7 +511,7 @@ async function loadAll(first){
   try{
     const today=OSP.isoDate(new Date());
     const [info,bk,menu]=await Promise.all([api('GET','/api/restaurante/info'),api('GET','/api/restaurante/reservas?data='+today+'&ate='+(()=>{const d=new Date();d.setDate(d.getDate()+6);return OSP.isoDate(d)})()),api('GET','/api/restaurante/menu')]);
-    S.info=info;TABLES=info.tables.map(t=>({id:t.id,n:t.seats,online:t.online}));S.closed=new Set(info.closedDays||[]);S.now=nowReal();
+    S.info=info;if(info.prepMin)PREP=info.prepMin;TABLES=info.tables.map(t=>({id:t.id,n:t.seats,online:t.online}));S.closed=new Set(info.closedDays||[]);S.now=nowReal();
     DISH={};bk.forEach(b=>b.lines.forEach(l=>DISH[l.dishId]=[l.name,l.unitCents/100]));
     MENU=menu.map(d=>({id:d.id,cat:d.category,name:d.name,price:d.priceCents/100,stock:d.stock,low:d.lowAt??3,on:d.enabled,desc:d.description||'',locked:!!d.locked,lockedBy:d.lockedBy||''}));
     S.hist=await api('GET','/api/restaurante/menu/historico').catch(()=>[]);
@@ -525,6 +541,7 @@ async function loadAll(first){
 /* Ações que escrevem no servidor. Devolve true se tratou o clique. */
 function pinVal(){if(!(S.info&&S.info.pinSet)){toast('Crie primeiro o PIN do responsável, no topo do menu');return ''}const e=document.getElementById('mgr-pin');const p=e?e.value:'';if(!/^\d{6}$/.test(p)){toast('Escreva o PIN do responsável (6 dígitos) no topo do menu');if(e)e.focus();return ''}return p}
 function realAction(a,v){
+  if(a==='prepset'){const m=parseInt((document.getElementById('prepmin')||{}).value,10);if(!(m>=5&&m<=120)){toast('Indique entre 5 e 120 minutos');return true}api('POST','/api/restaurante/preparacao',{minutos:m}).then(()=>{toast('Tempo de preparação: '+m+' min');return loadAll()}).catch(e=>toast(e.message));return true}
   const go=async(p,b,okMsg)=>{try{await api('POST',p,b);if(okMsg)toast(okMsg)}catch(e){toast(e.message)}await loadAll()};
   const bk=c=>ALLR().find(r=>r.code===c);
   switch(a){
@@ -571,6 +588,7 @@ document.addEventListener('click',e=>{
     case 'tab':S.tab=v;if(ON&&v==='fin')api('GET','/api/restaurante/financas').then(f=>{S.fin=f;render()}).catch(e=>toast(e.message));break;
     case 'f':S.f=v;break;
     case 'tick':S.now+=15;break;
+    case 'prepset':{const m=parseInt((document.getElementById('prepmin')||{}).value,10);if(!(m>=5&&m<=120)){toast('Indique entre 5 e 120 minutos');return}PREP=m;S.R.forEach(r=>r.prepMin=m);toast('Tempo de preparação: '+m+' min');break}
     case 'arrive':{const r=find(v);r.st='chegou';toast(r.ord==='pronto'?'Cliente chegou. Os pratos estão prontos':'Chegada registada: '+r.name);break}
     case 'noshow':find(v).st='naoveio';toast('Marcada como não compareceu');break;
     case 'pick':S.pick=v||null;break;
