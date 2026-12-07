@@ -194,6 +194,7 @@ textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-r
 }
 @media (prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-3px)}}
 .ckcard{display:flex;gap:16px;align-items:center;margin:14px 0}.ckw{flex:none;width:140px;text-align:center}.ckd{font-weight:700;font-size:18px;margin-top:2px}.ckinfo{min-width:0;flex:1;display:grid;gap:4px}.ckl{display:flex;justify-content:space-between;gap:8px;font-size:15px;border-top:1px solid var(--line);padding-top:6px}.ckl b{font-size:20px}@media(max-width:420px){.ckcard{flex-direction:column;align-items:stretch}.ckw{margin:0 auto}}
+.dnote{width:100%;box-sizing:border-box;margin:-2px 0 10px;padding:9px 12px;font:inherit;font-size:13.5px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -502,7 +503,7 @@ function cart(){
   return `<button class="back" data-a="go" data-v="order">← Pratos</button>${prog(3)}
   <div class="two"><div><h1 style="font-size:28px;margin-bottom:12px">Resumo</h1>
   <div class="panel"><h3>${S.take?'Take away':'Mesa reservada'}</h3><div class="line"><span>Restaurante</span><b>${r.name}</b></div><div class="line"><span>Quando</span><b>${tableLine()}</b></div>${S.note?`<div class="meta">Nota: ${esc(S.note)}</div>`:''}<div class="acts"><button class="btn ghost" data-a="go" data-v="reserve">${S.take?'Mudar hora':'Mudar mesa'}</button></div></div>
-  <div class="panel"><h3>O seu pedido</h3>${Object.entries(S.cart).map(([id,q])=>{const d=dishIndex[id];return `<div class="line" style="align-items:center"><div style="min-width:0"><b>${d.name}</b><div class="meta num">${eur(d.price)}</div></div><span class="stepper"><button data-a="sub" data-v="${id}" aria-label="Retirar">−</button><span class="num">${q}</span><button data-a="add" data-v="${id}" aria-label="Juntar">+</button></span></div>`}).join('')}</div></div>
+  <div class="panel"><h3>O seu pedido</h3>${Object.entries(S.cart).map(([id,q])=>{const d=dishIndex[id];return `<div class="line" style="align-items:center"><div style="min-width:0"><b>${d.name}</b><div class="meta num">${eur(d.price)}</div></div><span class="stepper"><button data-a="sub" data-v="${id}" aria-label="Retirar">−</button><span class="num">${q}</span><button data-a="add" data-v="${id}" aria-label="Juntar">+</button></span></div>${ON?`<input class="dnote" data-dn="${id}" maxlength="160" autocomplete="off" aria-label="Comentário para o restaurante sobre ${esc(d.name)}" placeholder="Comentário para o restaurante (alteração ou intolerância)" value="${esc((S.dn||{})[id]||'')}">`:''}`}).join('')}${ON?'<p class="meta" style="margin:8px 0 0">Ex.: «sem glúten», «sem cebola», «bem passado». O restaurante vê isto na cozinha. Em caso de alergia grave, confirme também com o restaurante.</p>':''}</div></div>
   <div class="sticky"><div class="panel"><div class="line total"><span>Total dos pratos</span><span class="num">${eur(s.tot)}</span></div><div class="meta">${S.take?'O restaurante recebe o pedido e prepara-o para a hora de recolha.':'O restaurante recebe a reserva da mesa e o pedido ao mesmo tempo.'}</div></div><button class="btn" data-a="go" data-v="pay">Continuar para pagamento</button></div></div>`;
 }
 
@@ -585,6 +586,7 @@ function orders(){
     const r=rest(o.rid)||{name:'Restaurante',hue:20};const up=o.status==='Confirmado';
     return `<div class="panel"><div class="ord"><div class="ph" style="${bgd(r.hue)}">${plate(r.hue)}</div><div><b>${r.name}</b>${o.tipo==='takeaway'?' <span class="pill">Take away</span>':''}<div class="meta">${o.when}</div><div class="meta num">${o.code} · ${eur(o.total)}</div></div><span class="pill ${up?'':'warn'}">${o.status}</span></div>
     <div class="meta" style="margin-top:8px">${o.items.map(([id,q])=>q+' × '+(dishIndex[id]?dishIndex[id].name:(o.names&&o.names[id])||'prato')).join(', ')}</div>
+    ${o.dn&&Object.keys(o.dn).length?`<div class="meta">${Object.entries(o.dn).map(([id,n])=>'Comentário · '+((dishIndex[id]&&dishIndex[id].name)||(o.names&&o.names[id])||'prato')+': '+esc(n)).join('<br>')}</div>`:''}
     ${up&&o.prepStartAbs!=null?`<div class="meta"><b>Início de preparação: ${o.prepStart}</b> · ${o.prepStarted?'já começou (cancelar custa '+o.cancelPct+'%)':'cancelamento gratuito até lá'}</div>`:''}${o.claim&&up?`<div class="meta">Chegada indicada às ${o.claim.slice(11)}. O restaurante foi avisado.</div>`:''}${o.dispute==='aberta'?'<div class="note">A sua contestação está a ser analisada pela administração. O valor fica retido até haver decisão.</div>':o.dispute==='resolvida_cliente'?'<div class="note">A administração deu-lhe razão: o valor foi devolvido.</div>':o.dispute==='resolvida_restaurante'?'<div class="meta">A administração confirmou a falta.</div>':''}
     ${o.canConfirm?`<div class="note"><b>O serviço correu bem?</b> O pagamento ao restaurante fica retido até confirmar, ou até passarem ${Math.max(1,Math.round(o.left/60))} h sem queixa.</div>`:''}${o.canReport&&!o.canConfirm?'<div class="note">O serviço não avançou? Pode reportar o problema. O pagamento fica retido até a administração decidir.</div>':''}
     ${S.pb===i?`<div class="panel" style="margin-top:8px"><h3>O que aconteceu?</h3><textarea id="pbn" placeholder="Conte-nos o problema (o que pediu, o que faltou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendProblem" data-v="${i}">Enviar problema</button><button class="btn ghost" data-a="noProblem">Fechar</button></div></div>`:''}
@@ -621,6 +623,7 @@ function render(){
   $('#app').innerHTML=header()+`<main>${sc}</main>`+bnav()+reviewModal();
   const q=$('#q');if(q){q.addEventListener('input',e=>{S.q=e.target.value;if(S.view==='map'){S.fit=true;mapRefresh()}else $('#list').innerHTML=listHTML()})}
   const n=$('#note');if(n)n.addEventListener('input',e=>S.note=e.target.value);
+  document.querySelectorAll('input[data-dn]').forEach(el=>el.addEventListener('input',e=>{(S.dn||(S.dn={}))[el.dataset.dn]=e.target.value}));
   for(let i=0;i<9;i++){const el=$('#sp-'+i);if(el)el.addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,9);S.split.phones[i]=e.target.value})}
   ['n:nome','e:email','t:telemovel'].forEach(p=>{const [k,f]=p.split(':');const el=$('#ac-'+k);if(el)el.addEventListener('input',e=>S.acct[f]=e.target.value)});
   const c=$('#ac-c');if(c)c.addEventListener('change',e=>S.acct.ok=e.target.checked);
@@ -727,7 +730,7 @@ const stateLabel={pendente_pagamento:'Por pagar',confirmada:'Confirmado',chegou:
 function mapOrder(b){
   return {id:b.id,code:b.code,rid:b.restaurantId,when:b.date.slice(8)+'/'+b.date.slice(5,7)+' · '+b.time,people:b.party,
     items:b.lines.map(l=>[b.restaurantId+':'+l.dishId,l.qty]),names:Object.fromEntries(b.lines.map(l=>[b.restaurantId+':'+l.dishId,l.name])),
-    prep:b.prepMode||'hora',tipo:b.tipo||'mesa',total:OSP.cents(b.totalCents),status:stateLabel[b.status]||b.status,raw:b.status,canCheckin:b.canCheckin,canContest:b.canContest,canConfirm:b.canConfirm,canReport:b.canReport,left:b.reviewLeftMin||0,dispute:b.dispute,claim:b.arrivedClaim,rated:true,earned:Math.floor(b.totalCents/100),date:b.date,time:b.time,prepMin:b.prepMin,prepStart:b.prepStart,prepStartAbs:b.prepStartAbs,prepStarted:b.prepStarted,cancelPct:b.cancelCostPct,cancelCents:b.cancelCostCents};
+    prep:b.prepMode||'hora',tipo:b.tipo||'mesa',total:OSP.cents(b.totalCents),status:stateLabel[b.status]||b.status,raw:b.status,canCheckin:b.canCheckin,canContest:b.canContest,canConfirm:b.canConfirm,canReport:b.canReport,left:b.reviewLeftMin||0,dispute:b.dispute,claim:b.arrivedClaim,rated:true,dn:Object.fromEntries(b.lines.filter(l=>l.note).map(l=>[b.restaurantId+':'+l.dishId,l.note])),earned:Math.floor(b.totalCents/100),date:b.date,time:b.time,prepMin:b.prepMin,prepStart:b.prepStart,prepStartAbs:b.prepStartAbs,prepStarted:b.prepStarted,cancelPct:b.cancelCostPct,cancelCents:b.cancelCostCents};
 }
 async function loadOrders(){const l=await OSP.get('/api/reservas',S.token);S.orders=l.map(mapOrder)}
 OSPClock.onFlip=()=>{if(ON&&S.orders&&S.orders.length)loadOrders().then(render).catch(()=>{})};
@@ -739,7 +742,7 @@ document.addEventListener('click',e=>{
   const a=t.dataset.a,v=t.dataset.v;
   switch(a){
     case 'go':go(v);break;
-    case 'open':if(S.crid&&S.crid!==v){S.cart={};S.time=null;S.slotsList={}}S.take=false;S.rid=v;S.crid=v;S.tab='menu';go('rest');break;
+    case 'open':if(S.crid&&S.crid!==v){S.cart={};S.dn={};S.time=null;S.slotsList={}}S.take=false;S.rid=v;S.crid=v;S.tab='menu';go('rest');break;
     case 'reserve':S.take=false;S.time=null;S.crid=S.rid;S.slotsList={};go('reserve');break
     case 'takeaway':S.take=true;S.time=null;S.crid=S.rid;S.slotsList={};go('reserve');break;
     case 'tab':S.tab=v;render();break;
@@ -748,7 +751,7 @@ document.addEventListener('click',e=>{
     case 'loc':locate();break;
     case 'mcat':S.mc[t.dataset.r]=v;render();break;
     case 'fav':e.stopPropagation();S.favs.has(v)?S.favs.delete(v):S.favs.add(v);toast(S.favs.has(v)?'Guardado nos favoritos':'Removido dos favoritos');render();break;
-    case 'add':{const d=dishIndex[v];if(S.crid&&S.crid!==d.rid&&cartCount()){S.cart={};toast('Pedido novo: só pode juntar pratos de um restaurante')}S.crid=d.rid;S.cart[v]=(S.cart[v]||0)+1;render();break}
+    case 'add':{const d=dishIndex[v];if(S.crid&&S.crid!==d.rid&&cartCount()){S.cart={};S.dn={};toast('Pedido novo: só pode juntar pratos de um restaurante')}S.crid=d.rid;S.cart[v]=(S.cart[v]||0)+1;render();break}
     case 'sub':S.cart[v]=(S.cart[v]||0)-1;if(S.cart[v]<=0)delete S.cart[v];render();break;
     case 'date':S.date=+v;S.time=null;render();break;
     case 'time':S.time=v;render();break;
@@ -768,7 +771,7 @@ document.addEventListener('click',e=>{
       if(S.usePts)S.points-=Math.round(s.disc*20);
       S.points+=earned;
       S.orders.unshift({prep:S.prep,code,rid:r.id,when:dayLabel(ds[S.date],S.date)+' · '+S.time,people:S.take?1:S.party,tipo:S.take?'takeaway':'mesa',items:Object.entries(S.cart),total:s.pay,status:'Confirmado',rated:false,earned});
-      S.cur=0;S.cart={};S.time=null;S.usePts=false;S.note='';S.prep='hora';S.splitDone=S.pendingSplit;S.pendingSplit=null;S.split={on:false,n:2,phones:[]};go('done');break}
+      S.cur=0;S.cart={};S.dn={};S.time=null;S.usePts=false;S.note='';S.prep='hora';S.splitDone=S.pendingSplit;S.pendingSplit=null;S.split={on:false,n:2,phones:[]};go('done');break}
     case 'ticket':S.cur=+v||0;go('done');break;
     case 'reload':loadData();break;
     case 'mkacct':mkAcct();return;
@@ -781,7 +784,7 @@ document.addEventListener('click',e=>{
     case 'noProblem':S.pb=null;render();return;
     case 'sendProblem':doProblem(+v);return;
     case 'sendContest':doContest(+v);return;
-    case 'repeat':{const o=S.orders[+v];S.cart={};o.items.forEach(([id,q])=>{if(dishIndex[id])S.cart[id]=q});S.rid=o.rid;S.crid=o.rid;S.time=null;S.take=o.tipo==='takeaway';S.slotsList={};toast(S.take?'Pedido copiado: escolha agora a hora de recolha':'Pedido copiado: escolha agora a mesa');go('reserve');break}
+    case 'repeat':{const o=S.orders[+v];S.cart={};S.dn={};o.items.forEach(([id,q])=>{if(dishIndex[id])S.cart[id]=q});S.rid=o.rid;S.crid=o.rid;S.time=null;S.take=o.tipo==='takeaway';S.slotsList={};toast(S.take?'Pedido copiado: escolha agora a hora de recolha':'Pedido copiado: escolha agora a mesa');go('reserve');break}
     case 'rate':S.rv={open:true,rid:S.orders[+v].rid,order:+v,stars:5};render();break;
     case 'star':S.rv.stars=+v;{const txt=$('#rvt')?.value;render();if(txt)$('#rvt').value=txt}break;
     case 'closeRv':S.rv.open=false;render();break;
@@ -806,7 +809,7 @@ async function confirmReal(){
   if(S.busy)return;
   if(!S.token){S.err='';go('account');return}
   const r=rest(S.crid);const ds=dates();
-  const lines=Object.entries(S.cart).map(([id,q])=>({dishId:id.split(':').slice(1).join(':'),qty:q}));
+  const lines=Object.entries(S.cart).map(([id,q])=>({dishId:id.split(':').slice(1).join(':'),qty:q,note:((S.dn||{})[id]||'').trim()}));
   S.busy=true;
   try{
     const b=await OSP.post('/api/reservas',{restaurantId:r.id,date:OSP.isoDate(ds[S.date]),time:S.time,party:S.take?1:S.party,note:S.note,method:S.method,preparar:S.take?'hora':S.prep,...(S.take?{tipo:'takeaway'}:{}),lines},S.token);
@@ -814,7 +817,7 @@ async function confirmReal(){
     catch(e){if(e.status===404)toast('Pagamento real ainda não ligado: a reserva fica por pagar durante 10 minutos');else throw e}
     await loadOrders();S.cur=Math.max(0,S.orders.findIndex(o=>o.id===b.id));
     S.user=await OSP.get('/api/eu',S.token);S.points=S.user.points;
-    S.cart={};S.time=null;S.note='';S.prep='hora';S.slotsList={};S.busy=false;S.splitDone=S.pendingSplit;S.pendingSplit=null;S.split={on:false,n:2,phones:[]};go('done');
+    S.cart={};S.dn={};S.time=null;S.note='';S.prep='hora';S.slotsList={};S.busy=false;S.splitDone=S.pendingSplit;S.pendingSplit=null;S.split={on:false,n:2,phones:[]};go('done');
   }catch(e){
     S.busy=false;
     if(e.status===401){S.token='';OSP.store.set('osp_token','');go('account');return}

@@ -214,6 +214,8 @@ const isLate=r=>sameDay(r)&&r.st==='confirmada'&&S.now>=tm(r.time)+15;
 const tableBusy=id=>S.R.find(r=>r.table===id&&['chegou','sentada'].includes(r.st));
 const tableSoon=id=>S.R.find(r=>r.table===id&&r.st==='confirmada');
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2200)}
+const hasDn=r=>!!(r.dn&&Object.keys(r.dn).length);
+const dnTxt=r=>Object.entries(r.dn||{}).map(([id,n])=>(DISH[id]?DISH[id][0]:'prato')+': '+n).join(' · ');
 const itemsTxt=r=>r.items.map(([id,q])=>q+' × '+DISH[id][0]).join(', ');
 
 function header(){
@@ -248,7 +250,7 @@ function resCard(r,compact){
   return `<div class="panel" ${isNew(r)?'style="border-color:var(--terra);box-shadow:0 0 0 2px var(--terra-soft,#f3d3c6)"':''}><div class="res"><div class="t num">${r.time}<small>${r.date&&r.date!==TODAY()?dLabel(r.date):(isTake(r)?'recolha':r.party+' pess.')}</small></div><div style="min-width:0">
   <div class="nm">${isNew(r)?'<span class="pill p-bad">Nova</span>':''}<b>${esc(r.name)}</b><span class="pill ${c}">${l}</span>${ordTag}${isTake(r)?'<span class="pill p-bad">Take away</span>':r.table?`<span class="pill p-done">${r.st==='confirmada'?'Mesa '+r.table+' reservada':'Mesa '+r.table}</span>`:''}</div>
   <div class="items">${isTake(r)?'<b>Take away:</b> recolha às '+r.time+' · sem mesa':'<b>Mesa reservada:</b> '+(r.table||'por atribuir')+' · '+r.party+' '+(r.party>1?'pessoas':'pessoa')+' · '+r.time}</div>
-  <div class="items"><b>Pedido:</b> ${itemsTxt(r)}</div>
+  <div class="items"><b>Pedido:</b> ${itemsTxt(r)}</div>${hasDn(r)?`<div class="alert" style="margin-top:6px"><b>Comentários:</b> ${esc(dnTxt(r))}</div>`:''}
   ${isNew(r)?`<div class="acts"><button class="btn sec" data-a="seen" data-v="${r.code}">Marcar como vista</button></div>`:''}<div class="meta num">${r.code} · pago ${eur(r.paid)}</div>
   ${r.note?`<div class="alert">${esc(r.note)}</div>`:''}
   ${isLate(r)?`<div class="late">Atrasada ${S.now-tm(r.time)} min. ${isTake(r)?'Pode contactar o cliente ou marcar que não veio.':'Pode contactar o cliente ou libertar a mesa.'}</div>`:''}
@@ -281,7 +283,7 @@ function hoje(){
   const pend=act.filter(r=>['confirmada','chegou'].includes(r.st));
   const next=sorted().filter(r=>['confirmada','chegou'].includes(r.st)).slice(0,4);
   const prep=act.filter(r=>r.st!=='concluida'&&['novo','preparar'].includes(r.ord)).length;
-  const alerts=sorted().filter(r=>(r.note||isLate(r))&&['confirmada','chegou','sentada'].includes(r.st));
+  const alerts=sorted().filter(r=>(r.note||hasDn(r)||isLate(r))&&['confirmada','chegou','sentada'].includes(r.st));
   const rev=act.reduce((a,r)=>a+r.paid,0);
   const seats=TABLES.reduce((a,t)=>a+t.n,0);
   const occ=TABLES.filter(t=>tableBusy(t.id)).reduce((a,t)=>a+t.n,0);
@@ -290,7 +292,7 @@ function hoje(){
   <div class="tile"><small>Pratos por preparar</small><b class="num">${prep}</b><span>encomendas na cozinha</span></div>
   <div class="tile"><small>Pré-pago hoje</small><b class="num">${eur(rev)}</b><span>${Math.round(occ/seats*100)}% da sala ocupada</span></div></div>
   <div class="two"><div><h2 class="sec">Próximas chegadas</h2>${next.length?next.map(r=>resCard(r)).join(''):'<div class="empty">Sem mais chegadas previstas.</div>'}</div>
-  <div><h2 class="sec">Atenção</h2>${alerts.length?alerts.map(r=>`<div class="panel"><b>${r.time} · ${esc(r.name)}</b><div class="${isLate(r)?'late':'alert'}" style="margin-top:6px">${isLate(r)?'Atrasada '+(S.now-tm(r.time))+' min':esc(r.note)}</div></div>`).join(''):'<div class="empty">Nada a assinalar.</div>'}</div></div>`;
+  <div><h2 class="sec">Atenção</h2>${alerts.length?alerts.map(r=>`<div class="panel"><b>${r.time} · ${esc(r.name)}</b><div class="${isLate(r)?'late':'alert'}" style="margin-top:6px">${isLate(r)?'Atrasada '+(S.now-tm(r.time))+' min':esc(r.note||dnTxt(r))}</div></div>`).join(''):'<div class="empty">Nada a assinalar.</div>'}</div></div>`;
 }
 function reservas(){
   const f=S.f;
@@ -318,7 +320,7 @@ function kcard(r){
   const urgent=!wait&&r.ord==='novo'&&(r.arr||S.now>=start);
   const nxt={novo:['Iniciar','start'],preparar:['Marcar pronto','ready'],pronto:['Entregue','serve']}[r.ord];
   return `<div class="kc ${urgent?'urgent':''}"><div class="hd"><b class="num" style="font-family:var(--display);font-size:18px">${r.time}</b><span class="meta">${esc(r.name)} · ${isTake(r)?'take away':r.party+' pess.'}</span></div>
-  <ul>${r.items.map(([id,q])=>`<li><b class="num">${q}×</b> ${DISH[id][0]}</li>`).join('')}</ul>
+  <ul>${r.items.map(([id,q])=>`<li><b class="num">${q}×</b> ${DISH[id][0]}${r.dn&&r.dn[id]?`<div class="alert" style="margin:2px 0 4px">Comentário: ${esc(r.dn[id])}</div>`:''}</li>`).join('')}</ul>
   ${r.note?`<div class="alert">${esc(r.note)}</div>`:''}
   <div class="meta" style="margin-top:8px">${wait?'<b>Só à chegada:</b> aguarda o cliente (já pagou)':r.ord==='novo'?(urgent?'<b style="color:var(--terra)">Iniciar agora</b>':'Iniciar às '+hm(start)):r.ord==='pronto'?(r.st==='chegou'||r.st==='sentada'?'Cliente na sala: servir':'A aguardar o cliente'):'Em preparação'}</div>
   <div class="acts"><button class="btn ${r.ord==='pronto'?'ok':''}" data-a="${nxt[1]}" data-v="${r.code}" ${wait?'disabled':''}>${wait?'Aguarda chegada':nxt[0]}</button></div></div>`;
@@ -518,7 +520,7 @@ async function loadAll(first){
     S.stk=await api('GET','/api/restaurante/stock?dias=7').catch(()=>null);
     MENU.forEach(d=>{if(!DISH[d.id])DISH[d.id]=[d.name,d.price]});
     S.ALL=bk.map(b=>({id:b.id,code:b.code,date:b.date,time:b.time,name:b.customerName||'Cliente',tipo:b.tipo||'mesa',party:b.party,items:b.lines.map(l=>[l.dishId,l.qty]),
-      st:ST[b.status]||b.status,ord:OD[b.kitchen]||'novo',table:(['cancelada','nao_veio'].includes(b.status)?null:b.table),seen:b.seen,note:b.note||'',paid:b.totalCents/100,prepMin:Math.max(...b.lines.map(l=>l.prepMin||20)),arr:b.prepMode==='chegada',claim:b.arrivedClaim?b.arrivedClaim.slice(11):'',held:!!b.payHeld,heldH:Math.max(1,Math.round((b.reviewLeftMin||0)/60)),disp:b.dispute||''}));
+      st:ST[b.status]||b.status,ord:OD[b.kitchen]||'novo',table:(['cancelada','nao_veio'].includes(b.status)?null:b.table),seen:b.seen,note:b.note||'',paid:b.totalCents/100,dn:Object.fromEntries(b.lines.filter(l=>l.note).map(l=>[l.dishId,l.note])),prepMin:Math.max(...b.lines.map(l=>l.prepMin||20)),arr:b.prepMode==='chegada',claim:b.arrivedClaim?b.arrivedClaim.slice(11):'',held:!!b.payHeld,heldH:Math.max(1,Math.round((b.reviewLeftMin||0)/60)),disp:b.dispute||''}));
     S.R=S.ALL.filter(r=>r.date===today);
     if(S.tab==='fin')S.fin=await api('GET','/api/restaurante/financas');
     const fresh=newList().filter(r=>!S.announced.has(r.code));
