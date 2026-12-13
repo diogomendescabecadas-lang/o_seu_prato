@@ -632,6 +632,7 @@ function orders(){
     ${o.canConfirm?`<div class="note"><b>O serviço correu bem?</b> O pagamento ao restaurante fica retido até confirmar, ou até passarem ${Math.max(1,Math.round(o.left/60))} h sem queixa.</div>`:''}${o.canReport&&!o.canConfirm?'<div class="note">O serviço não avançou? Pode reportar o problema. O pagamento fica retido até a administração decidir.</div>':''}
     ${S.pb===i?`<div class="panel" style="margin-top:8px"><h3>O que aconteceu?</h3><textarea id="pbn" placeholder="Conte-nos o problema (o que pediu, o que faltou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendProblem" data-v="${i}">Enviar problema</button><button class="btn ghost" data-a="noProblem">Fechar</button></div></div>`:''}
     ${S.ct===i?`<div class="panel" style="margin-top:8px"><h3>Eu estive lá</h3><textarea id="ctn" placeholder="Conte-nos o que aconteceu (hora a que chegou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendContest" data-v="${i}">Enviar contestação</button><button class="btn ghost" data-a="noContest">Fechar</button></div></div>`:''}
+    ${S.cc===i?`<div class="panel" style="margin-top:8px"><h3>Cancelar esta reserva?</h3><p class="meta" style="margin:0 0 10px">${o.prepStarted?`A preparação já começou. Se cancelar, ficam retidos ${o.cancelPct}% (${eur(OSP.cents(o.cancelCents))}) e recebe o resto de volta.`:'A preparação ainda não começou. Cancelar não tem qualquer custo.'}</p><div class="acts"><button class="btn" data-a="doCancel" data-v="${i}" ${S.busy?'disabled':''}>Sim, cancelar</button><button class="btn ghost" data-a="noCancel">Não, manter</button></div></div>`:''}
     ${invOk(o)?invPanel(o,i):''}
     <div class="acts">${o.canConfirm?`<button class="btn" data-a="okpay" data-v="${i}">Está tudo bem</button>`:''}${o.canReport?`<button class="btn ghost" data-a="problem" data-v="${i}">Houve um problema</button>`:''}${o.canCheckin?`<button class="btn" data-a="checkin" data-v="${i}">Já cheguei</button>`:''}${o.canContest?`<button class="btn ghost" data-a="contest" data-v="${i}">Contestar falta</button>`:''}${up?`<button class="btn sec" data-a="ticket" data-v="${i}">Ver código</button>${ON?`<button class="btn ghost" data-a="cancel" data-v="${i}">Cancelar</button>`:''}`:`<button class="btn sec" data-a="repeat" data-v="${i}">Repetir pedido</button>`}${!up&&!o.rated?`<button class="btn" data-a="rate" data-v="${i}">Avaliar</button>`:''}${o.rated&&!ON?'<span class="pill" style="align-self:center">Avaliado</span>':''}</div></div>`}).join('')+`</div>`;
 }
@@ -818,7 +819,9 @@ document.addEventListener('click',e=>{
     case 'ticket':S.cur=+v||0;go('done');break;
     case 'reload':loadData();break;
     case 'mkacct':mkAcct();return;
-    case 'cancel':doCancel(+v);return;
+    case 'cancel':S.cc=+v;render();return;
+    case 'noCancel':S.cc=null;render();return;
+    case 'doCancel':doCancel(+v);return;
     case 'invoice':{const o=S.orders[+v];S.cur=+v;S.faBack=S.screen==='done'?'done':'orders';S.err='';const c=o.invoice;S.fa={nome:c?c.nome:(ON&&S.user?S.user.name:''),morada:c?c.morada:'',nif:c?c.nif:''};go('fatura');return}
     case 'invSave':invSave();return;
     case 'invPdf':invDownload(S.orders[+v]);return;
@@ -892,10 +895,10 @@ async function doContest(i){
   catch(e){toast(e.message)}
 }
 async function doCancel(i){
-  const o=S.orders[i];if(!o)return;const cst=o.prepStarted?`A preparação já começou. Se cancelar, ficam retidos ${o.cancelPct}% (${eur(OSP.cents(o.cancelCents))}) e recebe o resto de volta.`:'A preparação ainda não começou. Cancelar não tem qualquer custo.';if(!confirm(cst+'\n\nCancelar esta reserva?'))return;
+  const o=S.orders[i];if(!o)return;S.cc=null;S.busy=true;render();
   try{const r=await OSP.post('/api/reservas/'+o.id+'/cancelar',{},S.token);
-    await loadOrders();S.slotsList={};toast('Reserva cancelada. Reembolso: '+eur(OSP.cents(r.refundCents||0)));render()}
-  catch(e){toast(e.message)}
+    await loadOrders();S.slotsList={};S.busy=false;toast('Reserva cancelada. Reembolso: '+eur(OSP.cents(r.refundCents||0)));render()}
+  catch(e){S.busy=false;toast(e.message);render()}
 }
 
 /* Acesso restrito (fase de testes): só pede código se o servidor tiver ACESSO_CLIENTE definido */
