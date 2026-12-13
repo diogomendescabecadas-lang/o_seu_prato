@@ -205,6 +205,7 @@ textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-r
 
 <script src="api.js"></script>
 <script src="relogio.js"></script>
+<script src="fatura.js"></script>
 <script>
 const eur=n=>n.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -569,13 +570,53 @@ function qr(code){
     if(finder||(h>>>16)%2)cells+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
   return `<svg class="qr" viewBox="0 0 ${n} ${n}" fill="#2E1F15" aria-label="Código de reserva">${cells}</svg>`;
 }
+/* ---------- Pedido de fatura ---------- */
+const invOk=o=>ON?!!o.canInvoice:o.status==='Confirmado';
+function invDownload(o){
+  const r=rest(o.rid)||{name:'Restaurante'},c=o.invoice;if(!c)return;
+  const linhas=o.lines||o.items.map(([id,q])=>({nome:(dishIndex[id]&&dishIndex[id].name)||(o.names&&o.names[id])||'prato',qtd:q,precoCents:Math.round(((dishIndex[id]&&dishIndex[id].price)||0)*100)}));
+  OSPFatura.save(OSPFatura.pdf({restaurante:r.name,codigo:o.code,quando:o.when,tipo:o.tipo,linhas,totalCents:Math.round(o.total*100),cliente:c,pedidaEm:c.pedidaEm||''}),'pedido-fatura-'+o.code+'.pdf');
+}
+function invPanel(o,i){
+  const c=o.invoice;
+  if(!c)return `<button class="btn sec" data-a="invoice" data-v="${i}">Pedir fatura</button>`;
+  return `<div class="note" style="margin-top:8px"><b>Fatura pedida</b> em nome de ${esc(c.nome)} (NIF ${esc(c.nif)}).${c.oficial?' O restaurante já emitiu a fatura oficial.':' O restaurante vai emitir a fatura oficial e ela aparece aqui.'}</div>
+  <div class="acts">${c.oficial?`<button class="btn" data-a="invOfficial" data-v="${i}">Descarregar fatura oficial (PDF)</button>`:''}<button class="btn sec" data-a="invPdf" data-v="${i}">Descarregar pedido (PDF)</button>${c.oficial?'':`<button class="btn ghost" data-a="invoice" data-v="${i}">Alterar dados</button>`}</div>`;
+}
+function fatura(){
+  const o=S.orders[S.cur||0],r=rest(o.rid)||{name:'Restaurante'},f=S.fa||(S.fa={nome:'',morada:'',nif:''});
+  return `<button class="back" data-a="go" data-v="${S.faBack||'orders'}">← Voltar</button><h1 style="font-size:28px;margin-bottom:12px">Pedir fatura</h1>
+  <div class="panel"><p class="meta" style="margin-top:0">${esc(r.name)} · ${esc(o.code)} · ${eur(o.total)}</p>
+  <label class="lbl" style="display:grid;gap:6px;margin-bottom:12px">Nome<input id="fa-n" type="text" autocomplete="name" maxlength="100" value="${esc(f.nome)}"></label>
+  <label class="lbl" style="display:grid;gap:6px;margin-bottom:12px">Morada completa<input id="fa-m" type="text" autocomplete="street-address" maxlength="200" placeholder="Rua, n.º, código postal, localidade" value="${esc(f.morada)}"></label>
+  <label class="lbl" style="display:grid;gap:6px;margin-bottom:12px">N.º de contribuinte (NIF)<input id="fa-c" type="text" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="9 dígitos" value="${esc(f.nif)}"></label>
+  <p class="meta">Estes dados são usados só para esta fatura e partilhados apenas com o restaurante, que a emite. A fatura oficial fica disponível nas suas reservas.</p>
+  ${S.err?`<div class="note" style="color:var(--danger)">${esc(S.err)}</div>`:''}
+  <button class="btn" data-a="invSave" ${S.busy?'disabled':''}>Guardar e gerar pedido de fatura</button></div>`;
+}
+async function invSave(){
+  const o=S.orders[S.cur||0],f=S.fa;S.err='';
+  const nome=(f.nome||'').replace(/\s+/g,' ').trim(),morada=(f.morada||'').replace(/\s+/g,' ').trim(),nif=(f.nif||'').replace(/\D/g,'');
+  if(nome.length<2){S.err='Indique o nome para a fatura.';render();return}
+  if(morada.length<5){S.err='Indique a morada completa.';render();return}
+  if(!OSPFatura.nifOk(nif)){S.err='O número de contribuinte (NIF) não é válido. Tem 9 dígitos.';render();return}
+  S.busy=true;render();
+  try{
+    if(ON){o.invoice=await OSP.post('/api/reservas/'+o.id+'/fatura',{nome,morada,nif},S.token);await loadOrders()}
+    else o.invoice={nome,morada,nif,pedidaEm:new Date().toISOString().slice(0,16).replace('T',' '),oficial:false};
+    S.busy=false;toast('Pedido de fatura registado');go(S.faBack||'orders');
+  }catch(e){S.busy=false;S.err=e.message||'Não foi possível guardar.';render()}
+}
+async function invOfficial(o){
+  try{const r=await OSP.get('/api/reservas/'+o.id+'/fatura/oficial',S.token);OSPFatura.save(OSPFatura.b64bytes(r.dados),r.nome||'fatura.pdf')}catch(e){toast(e.message)}
+}
 function done(){
   const o=S.orders[S.cur||0];const r=rest(o.rid);
   return `<div class="ticket"><div class="top"><div style="font-size:30px">✓</div><h2>${o.tipo==='takeaway'?'Take away confirmado':'Reserva confirmada'}</h2><div style="opacity:.9">Pagamento recebido</div></div>
   <div class="mid"><h3 style="font-size:20px">${r.name}</h3><div>${o.tipo==='takeaway'?o.when+' · recolha':o.when+' · '+o.people+' '+(o.people>1?'pessoas':'pessoa')}</div>${qr(o.code)}<div class="code">${o.code}</div>
   <div class="note">${o.tipo==='takeaway'?'O restaurante já recebeu o seu pedido pago e vai prepará-lo para a hora de recolha. Chegue à hora marcada e mostre este código ao balcão.':o.prep==='chegada'?'O restaurante já recebeu a reserva e o pedido pago. Mostre este código à chegada: a cozinha começa a preparar os pratos nesse momento.':'O restaurante já recebeu a reserva e os pratos. Mostre este código à chegada e sente-se: a refeição estará a ser servida.'}</div>
   <div class="meta">Ganhou ${o.earned} pontos Prato.</div></div></div>
-  <div style="max-width:420px;margin:0 auto;display:grid;gap:8px"><button class="btn" data-a="go" data-v="orders">Ver as minhas reservas</button><button class="btn ghost" data-a="go" data-v="home">Voltar ao início</button></div>${splitDonePanel()}`;
+  <div style="max-width:420px;margin:0 auto;display:grid;gap:8px">${invOk(o)?(o.invoice?invPanel(o,S.cur||0):`<button class="btn sec" data-a="invoice" data-v="${S.cur||0}">Pedir fatura</button>`):''}<button class="btn" data-a="go" data-v="orders">Ver as minhas reservas</button><button class="btn ghost" data-a="go" data-v="home">Voltar ao início</button></div>${splitDonePanel()}`;
 }
 function favs(){
   const l=R.filter(r=>S.favs.has(r.id));
@@ -591,6 +632,7 @@ function orders(){
     ${o.canConfirm?`<div class="note"><b>O serviço correu bem?</b> O pagamento ao restaurante fica retido até confirmar, ou até passarem ${Math.max(1,Math.round(o.left/60))} h sem queixa.</div>`:''}${o.canReport&&!o.canConfirm?'<div class="note">O serviço não avançou? Pode reportar o problema. O pagamento fica retido até a administração decidir.</div>':''}
     ${S.pb===i?`<div class="panel" style="margin-top:8px"><h3>O que aconteceu?</h3><textarea id="pbn" placeholder="Conte-nos o problema (o que pediu, o que faltou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendProblem" data-v="${i}">Enviar problema</button><button class="btn ghost" data-a="noProblem">Fechar</button></div></div>`:''}
     ${S.ct===i?`<div class="panel" style="margin-top:8px"><h3>Eu estive lá</h3><textarea id="ctn" placeholder="Conte-nos o que aconteceu (hora a que chegou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendContest" data-v="${i}">Enviar contestação</button><button class="btn ghost" data-a="noContest">Fechar</button></div></div>`:''}
+    ${invOk(o)?invPanel(o,i):''}
     <div class="acts">${o.canConfirm?`<button class="btn" data-a="okpay" data-v="${i}">Está tudo bem</button>`:''}${o.canReport?`<button class="btn ghost" data-a="problem" data-v="${i}">Houve um problema</button>`:''}${o.canCheckin?`<button class="btn" data-a="checkin" data-v="${i}">Já cheguei</button>`:''}${o.canContest?`<button class="btn ghost" data-a="contest" data-v="${i}">Contestar falta</button>`:''}${up?`<button class="btn sec" data-a="ticket" data-v="${i}">Ver código</button>${ON?`<button class="btn ghost" data-a="cancel" data-v="${i}">Cancelar</button>`:''}`:`<button class="btn sec" data-a="repeat" data-v="${i}">Repetir pedido</button>`}${!up&&!o.rated?`<button class="btn" data-a="rate" data-v="${i}">Avaliar</button>`:''}${o.rated&&!ON?'<span class="pill" style="align-self:center">Avaliado</span>':''}</div></div>`}).join('')+`</div>`;
 }
 function me(){
@@ -619,7 +661,7 @@ function account(){
 function render(){
   if(S.loading){$('#app').innerHTML=header()+`<main><div class="empty">A carregar restaurantes…</div></main>`;return}
   if(S.err&&S.screen==='home'&&!R.length){$('#app').innerHTML=header()+`<main><div class="empty"><h2>Sem ligação</h2><p>${esc(S.err)}</p><button class="btn" data-a="reload">Tentar outra vez</button></div></main>`;return}
-  const sc={home,rest:restaurant,order,cart,reserve,pay,done,favs,orders,me,account}[S.screen]();
+  const sc={home,rest:restaurant,order,cart,reserve,pay,done,favs,orders,me,account,fatura}[S.screen]();
   $('#app').innerHTML=header()+`<main>${sc}</main>`+bnav()+reviewModal();
   const q=$('#q');if(q){q.addEventListener('input',e=>{S.q=e.target.value;if(S.view==='map'){S.fit=true;mapRefresh()}else $('#list').innerHTML=listHTML()})}
   const n=$('#note');if(n)n.addEventListener('input',e=>S.note=e.target.value);
@@ -627,6 +669,7 @@ function render(){
   for(let i=0;i<9;i++){const el=$('#sp-'+i);if(el)el.addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,9);S.split.phones[i]=e.target.value})}
   ['n:nome','e:email','t:telemovel'].forEach(p=>{const [k,f]=p.split(':');const el=$('#ac-'+k);if(el)el.addEventListener('input',e=>S.acct[f]=e.target.value)});
   const c=$('#ac-c');if(c)c.addEventListener('change',e=>S.acct.ok=e.target.checked);
+  ['n:nome','m:morada','c:nif'].forEach(p=>{const [k,f]=p.split(':');const el=$('#fa-'+k);if(el)el.addEventListener('input',e=>{S.fa[f]=k==='c'?e.target.value.replace(/\D/g,'').slice(0,9):e.target.value;if(k==='c')e.target.value=S.fa[f]})});
   syncLive();
   mapInit();
   OSPClock.tick();
@@ -730,7 +773,7 @@ const stateLabel={pendente_pagamento:'Por pagar',confirmada:'Confirmado',chegou:
 function mapOrder(b){
   return {id:b.id,code:b.code,rid:b.restaurantId,when:b.date.slice(8)+'/'+b.date.slice(5,7)+' · '+b.time,people:b.party,
     items:b.lines.map(l=>[b.restaurantId+':'+l.dishId,l.qty]),names:Object.fromEntries(b.lines.map(l=>[b.restaurantId+':'+l.dishId,l.name])),
-    prep:b.prepMode||'hora',tipo:b.tipo||'mesa',total:OSP.cents(b.totalCents),status:stateLabel[b.status]||b.status,raw:b.status,canCheckin:b.canCheckin,canContest:b.canContest,canConfirm:b.canConfirm,canReport:b.canReport,left:b.reviewLeftMin||0,dispute:b.dispute,claim:b.arrivedClaim,rated:true,dn:Object.fromEntries(b.lines.filter(l=>l.note).map(l=>[b.restaurantId+':'+l.dishId,l.note])),earned:Math.floor(b.totalCents/100),date:b.date,time:b.time,prepMin:b.prepMin,prepStart:b.prepStart,prepStartAbs:b.prepStartAbs,prepStarted:b.prepStarted,cancelPct:b.cancelCostPct,cancelCents:b.cancelCostCents};
+    prep:b.prepMode||'hora',tipo:b.tipo||'mesa',total:OSP.cents(b.totalCents),status:stateLabel[b.status]||b.status,raw:b.status,canCheckin:b.canCheckin,canContest:b.canContest,canConfirm:b.canConfirm,canReport:b.canReport,left:b.reviewLeftMin||0,dispute:b.dispute,claim:b.arrivedClaim,rated:true,dn:Object.fromEntries(b.lines.filter(l=>l.note).map(l=>[b.restaurantId+':'+l.dishId,l.note])),earned:Math.floor(b.totalCents/100),date:b.date,time:b.time,prepMin:b.prepMin,prepStart:b.prepStart,prepStartAbs:b.prepStartAbs,prepStarted:b.prepStarted,cancelPct:b.cancelCostPct,cancelCents:b.cancelCostCents,invoice:b.invoice||null,canInvoice:b.canInvoice,lines:b.lines.map(l=>({nome:l.name,qtd:l.qty,precoCents:l.unitCents}))};
 }
 async function loadOrders(){const l=await OSP.get('/api/reservas',S.token);S.orders=l.map(mapOrder)}
 OSPClock.onFlip=()=>{if(ON&&S.orders&&S.orders.length)loadOrders().then(render).catch(()=>{})};
@@ -776,6 +819,10 @@ document.addEventListener('click',e=>{
     case 'reload':loadData();break;
     case 'mkacct':mkAcct();return;
     case 'cancel':doCancel(+v);return;
+    case 'invoice':{const o=S.orders[+v];S.cur=+v;S.faBack=S.screen==='done'?'done':'orders';S.err='';const c=o.invoice;S.fa={nome:c?c.nome:(ON&&S.user?S.user.name:''),morada:c?c.morada:'',nif:c?c.nif:''};go('fatura');return}
+    case 'invSave':invSave();return;
+    case 'invPdf':invDownload(S.orders[+v]);return;
+    case 'invOfficial':invOfficial(S.orders[+v]);return;
     case 'checkin':doCheckin(+v);return;
     case 'contest':S.ct=+v;render();return;
     case 'noContest':S.ct=null;render();return;

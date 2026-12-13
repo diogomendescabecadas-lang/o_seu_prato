@@ -152,6 +152,7 @@ textarea{width:100%;resize:vertical;min-height:64px}
 
 <script src="api.js"></script>
 <script src="relogio.js"></script>
+<script src="fatura.js"></script>
 <script>
 const eur=n=>n.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -241,6 +242,11 @@ function actions(r){
   if(r.st==='sentada')return `<button class="btn ok" data-a="finish" data-v="${r.code}">Concluir</button>`;
   return '';
 }
+function invBlock(r){
+  if(!r.inv)return '';const c=r.inv;
+  return `<div class="alert" style="margin-top:6px;background:var(--surface2,#f4ece1);color:inherit"><b>Fatura pedida pelo cliente</b><br>Nome: ${esc(c.nome)}<br>Morada: ${esc(c.morada)}<br>NIF: <span class="num">${esc(c.nif)}</span><br>${c.oficial?'<b>Fatura oficial enviada ao cliente</b> ('+esc(c.oficialNome||'PDF')+').':'Emita a fatura no seu programa de faturação e carregue aqui o PDF: o cliente recebe-o na área dele.'}
+  <div class="acts"><button class="btn sec" data-a="invPdf" data-v="${r.code}">Descarregar pedido (PDF)</button><label class="btn ${c.oficial?'ghost':''}" style="cursor:pointer">${c.oficial?'Substituir fatura oficial':'Carregar fatura oficial (PDF)'}<input type="file" accept="application/pdf" data-inv="${r.code}" hidden></label></div></div>`;
+}
 function resCard(r,compact){
   const [l,c]=stLabel[r.st];
   const ordTag=active(r)&&r.st!=='concluida'?`<span class="pill ${r.ord==='pronto'?'p-sent':r.ord==='preparar'?'p-cheg':'p-done'}">Pratos: ${ordLabel[r.ord].toLowerCase()}</span>`:'';
@@ -256,6 +262,7 @@ function resCard(r,compact){
   ${isLate(r)?`<div class="late">Atrasada ${S.now-tm(r.time)} min. ${isTake(r)?'Pode contactar o cliente ou marcar que não veio.':'Pode contactar o cliente ou libertar a mesa.'}</div>`:''}
   ${r.held?`<div class="meta">Pagamento retido até o cliente confirmar o serviço (no máximo mais ${r.heldH} h).</div>`:''}${r.disp==='aberta'?'<div class="meta">Em análise pela administração: pagamento retido até haver decisão.</div>':''}
   ${urgent?`<div class="late">${r.arr?'Cliente chegou: iniciar a preparação agora.':'Iniciar a preparação agora para servir às '+r.time+'.'}</div>`:''}${r.claim&&r.st==='confirmada'?`<div class="late" style="background:var(--olive-soft,#e3e8cf);color:inherit"><b>O cliente indicou na app que chegou às ${r.claim}.</b> Se marcar falta, a administração analisa o caso.</div>`:''}${waitArr(r)&&active(r)?`<div class="meta"><b>Só à chegada:</b> o cliente já pagou, a cozinha começa quando ele chegar.</div>`:''}
+  ${invBlock(r)}
   <div class="acts">${actions(r)}</div>
   ${S.pick===r.code?`<div class="opts"><p>Escolha a mesa para ${r.party} ${r.party>1?'pessoas':'pessoa'}</p>${TABLES.map(t=>`<button class="opt" data-a="seat" data-v="${r.code}|${t.id}" ${t.n>=r.party&&!tableBusy(t.id)?'':'disabled'}>${t.id} · ${t.n}</button>`).join('')}${free.length?'':'<p>Sem mesa livre com lugares suficientes.</p>'}<button class="btn ghost" data-a="pick" data-v="">Cancelar</button></div>`:''}
   </div></div></div>`;
@@ -521,7 +528,7 @@ async function loadAll(first){
     S.stk=await api('GET','/api/restaurante/stock?dias=7').catch(()=>null);
     MENU.forEach(d=>{if(!DISH[d.id])DISH[d.id]=[d.name,d.price]});
     S.ALL=bk.map(b=>({id:b.id,code:b.code,date:b.date,time:b.time,name:b.customerName||'Cliente',tipo:b.tipo||'mesa',party:b.party,items:b.lines.map(l=>[l.dishId,l.qty]),
-      st:ST[b.status]||b.status,ord:OD[b.kitchen]||'novo',table:(['cancelada','nao_veio'].includes(b.status)?null:b.table),seen:b.seen,note:b.note||'',paid:b.totalCents/100,dn:Object.fromEntries(b.lines.filter(l=>l.note).map(l=>[l.dishId,l.note])),prepMin:Math.max(...b.lines.map(l=>l.prepMin||20)),arr:b.prepMode==='chegada',claim:b.arrivedClaim?b.arrivedClaim.slice(11):'',held:!!b.payHeld,heldH:Math.max(1,Math.round((b.reviewLeftMin||0)/60)),disp:b.dispute||''}));
+      st:ST[b.status]||b.status,ord:OD[b.kitchen]||'novo',table:(['cancelada','nao_veio'].includes(b.status)?null:b.table),seen:b.seen,note:b.note||'',paid:b.totalCents/100,dn:Object.fromEntries(b.lines.filter(l=>l.note).map(l=>[l.dishId,l.note])),prepMin:Math.max(...b.lines.map(l=>l.prepMin||20)),arr:b.prepMode==='chegada',claim:b.arrivedClaim?b.arrivedClaim.slice(11):'',held:!!b.payHeld,heldH:Math.max(1,Math.round((b.reviewLeftMin||0)/60)),disp:b.dispute||'',inv:b.invoice||null,lines:b.lines.map(l=>({nome:l.name||l.dishId,qtd:l.qty,precoCents:l.unitCents}))}));
     S.R=S.ALL.filter(r=>r.date===today);
     if(S.tab==='fin')S.fin=await api('GET','/api/restaurante/financas');
     const fresh=newList().filter(r=>!S.announced.has(r.code));
@@ -570,6 +577,7 @@ function realAction(a,v){
       if(!name||!(price>=0)){toast('Indique o nome e o preço');return true}
       {const pin=pinVal();if(!pin)return true;go('/api/restaurante/pratos',{name,category:$('#nd-cat').value,priceCents:OSP.toCents(price),stock:Math.max(0,parseInt($('#nd-stock').value)||0),pin},'Prato adicionado ao menu');return true}}
     case 'seen':go('/api/restaurante/reservas/'+bk(v).id+'/visto',{});return true;
+    case 'invPdf':{const r=bk(v);if(!r||!r.inv)return true;OSPFatura.save(OSPFatura.pdf({restaurante:(S.info&&S.info.name)||'Restaurante',codigo:r.code,quando:r.date.slice(8)+'/'+r.date.slice(5,7)+' · '+r.time,tipo:r.tipo,linhas:r.lines||[],totalCents:Math.round(r.paid*100),cliente:r.inv,pedidaEm:r.inv.pedidaEm||''}),'pedido-fatura-'+r.code+'.pdf');return true}
     case 'tonline':{const t=TABLES.find(x=>x.id===v);
       (async()=>{try{const r=await api('POST','/api/restaurante/mesas/'+encodeURIComponent(v)+'/online',{aberta:!t.online});
         toast(t.online?(r.existingBookings?'Mesa '+v+' fechada. Atenção: '+r.existingBookings+' reserva(s) já confirmada(s) nesta mesa continuam válidas.':'Mesa '+v+' fechada a reservas online'):'Mesa '+v+' aberta a reservas online')}catch(e){toast(e.message)}await loadAll()})();return true}
@@ -620,6 +628,11 @@ document.addEventListener('click',e=>{
   render();
 });
 document.addEventListener('change',e=>{
+  const ic=e.target.dataset&&e.target.dataset.inv;
+  if(ic){const f=e.target.files&&e.target.files[0];e.target.value='';const r=ALLR().find(x=>x.code===ic);if(!f||!r)return;
+    if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name)){toast('O ficheiro tem de ser um PDF');return}
+    if(f.size>1500000){toast('O PDF tem de ter no máximo 1,5 MB');return}
+    const fr=new FileReader();fr.onload=()=>{api('POST','/api/restaurante/reservas/'+r.id+'/fatura-oficial',{nome:f.name,dados:OSPFatura.b64of(fr.result)}).then(()=>{toast('Fatura enviada ao cliente');loadAll()}).catch(x=>toast(x.message))};fr.readAsArrayBuffer(f);return}
   const lid=e.target.dataset&&e.target.dataset.low;
   if(lid){const d=MENU.find(m=>m.id===lid),v=parseInt(e.target.value);
     if(!(v>=0)){e.target.value=d.low??3;return}
