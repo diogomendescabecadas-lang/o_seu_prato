@@ -141,7 +141,7 @@ textarea{width:100%;resize:vertical;min-height:64px}
   .tables{grid-template-columns:repeat(5,1fr)}
   .two{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:start}
 }
-.ckcard{display:flex;gap:16px;align-items:center;margin:14px 0}.ckw{flex:none;width:140px;text-align:center}.ckd{font-weight:700;font-size:18px;margin-top:2px}.ckinfo{min-width:0;flex:1;display:grid;gap:4px}.ckl{display:flex;justify-content:space-between;gap:8px;font-size:15px;border-top:1px solid var(--line);padding-top:6px}.ckl b{font-size:20px}.ckset{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.ckset input{width:90px;padding:8px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}@media(max-width:420px){.ckcard{flex-direction:column;align-items:stretch}.ckw{margin:0 auto}}
+.ckcard{display:flex;gap:16px;align-items:center;margin:14px 0}.ckw{flex:none;width:140px;text-align:center}.ckd{font-weight:700;font-size:18px;margin-top:2px}.ckinfo{min-width:0;flex:1;display:grid;gap:4px}.ckl{display:flex;justify-content:space-between;gap:8px;font-size:15px;border-top:1px solid var(--line);padding-top:6px}.ckl b{font-size:20px}.ckset{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.ckset select{padding:8px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}.ckset.rush.on{background:#fbe9dd;border-radius:10px;padding:10px;border:1px solid var(--terra,#C0502D)}.ckset input{width:90px;padding:8px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}@media(max-width:420px){.ckcard{flex-direction:column;align-items:stretch}.ckw{margin:0 auto}}
 </style>
 </head>
 <body>
@@ -283,7 +283,13 @@ function clockPanel(){
     <div class="meta"><span data-cd="${rd}" data-pre="Serviço pronto daqui a " data-post="Hora do serviço"></span></div>`}
   return `<div class="panel ckcard"><div class="ckw">${OSPClock.svg(150)}<div class="num ckd" id="ck-d"></div></div><div class="ckinfo">${info}
   <div class="ckset"><label for="prepmin"><b>Tempo de preparação</b> (minutos antes da hora da reserva)</label><div class="acts"><input id="prepmin" type="number" min="5" max="120" step="5" value="${PREP}" inputmode="numeric"><button class="btn" data-a="prepset">Guardar</button></div>
-  <div class="meta">O cliente vê este tempo. Antes de começar, cancela sem custo. Depois de começar, ficam retidos 30%.</div></div></div></div>`;
+  <div class="meta">O cliente vê este tempo. Antes de começar, cancela sem custo. Depois de começar, ficam retidos 30%.</div>${rushBox()}</div></div></div>`;
+}
+/* Muitos pedidos: o restaurante anuncia +X minutos e o cliente vê-o logo. */
+function rushBox(){
+  const m=(S.info&&S.info.rushMin)||0,left=(S.info&&S.info.rushRestanteMin)||0;
+  if(m>0)return `<div class="ckset rush on"><b>Muitos pedidos: +${m} min ativo</b><div class="meta">Os clientes veem ${PREP?'"'+(PREP+m)+' min em vez de '+PREP+'"':'+'+m+' min'}. Termina daqui a ${left} min.</div><div class="acts"><button class="btn ghost" data-a="rushoff">Desligar já</button></div></div>`;
+  return `<div class="ckset rush"><label for="rushmin"><b>Muitos pedidos?</b> Avise já os clientes</label><div class="acts"><select id="rushmin" aria-label="Minutos extra">${[5,10,15,20,30].map(n=>`<option value="${n}"${n===10?' selected':''}>+${n} min</option>`).join('')}</select><select id="rushdur" aria-label="Durante">${[[30,'30 min'],[60,'1 hora'],[120,'2 horas'],[240,'4 horas']].map(([v,t])=>`<option value="${v}"${v===60?' selected':''}>durante ${t}</option>`).join('')}</select><button class="btn" data-a="rushset">Avisar clientes</button></div><div class="meta">Só vale para as novas reservas. Desliga sozinho quando o tempo acabar.</div></div>`;
 }
 function hoje(){
   const act=S.R.filter(active);
@@ -551,6 +557,7 @@ async function loadAll(first){
 /* Ações que escrevem no servidor. Devolve true se tratou o clique. */
 function pinVal(){if(!(S.info&&S.info.pinSet)){toast('Crie primeiro o PIN do responsável, no topo do menu');return ''}const e=document.getElementById('mgr-pin');const p=e?e.value:'';if(!/^\d{6}$/.test(p)){toast('Escreva o PIN do responsável (6 dígitos) no topo do menu');if(e)e.focus();return ''}return p}
 function realAction(a,v){
+  if(a==='rushset'||a==='rushoff'){const on=a==='rushset',m=on?parseInt((document.getElementById('rushmin')||{}).value,10):0,d=on?parseInt((document.getElementById('rushdur')||{}).value,10):0;api('POST','/api/restaurante/atraso',on?{minutos:m,duracao:d}:{minutos:0}).then(()=>{toast(on?'Clientes avisados: +'+m+' min':'Tempo normal reposto');return loadAll()}).catch(e=>toast(e.message));return true}
   if(a==='prepset'){const m=parseInt((document.getElementById('prepmin')||{}).value,10);if(!(m>=5&&m<=120)){toast('Indique entre 5 e 120 minutos');return true}api('POST','/api/restaurante/preparacao',{minutos:m}).then(()=>{toast('Tempo de preparação: '+m+' min');return loadAll()}).catch(e=>toast(e.message));return true}
   const go=async(p,b,okMsg)=>{try{await api('POST',p,b);if(okMsg)toast(okMsg)}catch(e){toast(e.message)}await loadAll()};
   const bk=c=>ALLR().find(r=>r.code===c);
@@ -599,6 +606,8 @@ document.addEventListener('click',e=>{
     case 'tab':S.tab=v;if(ON&&v==='fin')api('GET','/api/restaurante/financas').then(f=>{S.fin=f;render()}).catch(e=>toast(e.message));break;
     case 'f':S.f=v;break;
     case 'tick':S.now+=15;break;
+    case 'rushset':{const m=parseInt((document.getElementById('rushmin')||{}).value,10)||10;S.info=S.info||{};S.info.rushMin=m;S.info.rushRestanteMin=parseInt((document.getElementById('rushdur')||{}).value,10)||60;toast('Clientes avisados: +'+m+' min');break}
+    case 'rushoff':{S.info=S.info||{};S.info.rushMin=0;toast('Tempo normal reposto');break}
     case 'prepset':{const m=parseInt((document.getElementById('prepmin')||{}).value,10);if(!(m>=5&&m<=120)){toast('Indique entre 5 e 120 minutos');return}PREP=m;S.R.forEach(r=>r.prepMin=m);toast('Tempo de preparação: '+m+' min');break}
     case 'arrive':{const r=find(v);r.st='chegou';toast(r.ord==='pronto'?'Cliente chegou. Os pratos estão prontos':'Chegada registada: '+r.name);break}
     case 'noshow':find(v).st='naoveio';toast('Marcada como não compareceu');break;
