@@ -24,12 +24,27 @@ function cli(){
   const q=S.q.trim().toLowerCase();
   const l=CL.filter(c=>!q||(c.name+c.city).toLowerCase().includes(q));
   const pre=ON&&PRE.length?`<h2 class="sec">Pré-registos (${PRE.length})</h2><div class="panel tbl"><table><thead><tr><th>Nome</th><th>Email</th><th>Telemóvel</th><th>Restaurante</th></tr></thead><tbody>${PRE.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.email)}</td><td>${esc(p.telemovel||'')}</td><td>${esc(p.restaurante||'')}</td></tr>`).join('')}</tbody></table></div><h2 class="sec">Contas</h2>`:'';
-  return pre+`<label class="search"><input id="q" type="search" placeholder="Procurar cliente ou cidade" value="${esc(S.q)}" autocomplete="off"></label><div id="cl">${cliList(l)}</div>`;
+  return pre+`<label class="search"><input id="q" type="search" placeholder="Procurar cliente ou cidade" value="${esc(S.q)}" autocomplete="off"></label><div id="cl">${cliList(l)}</div>${accessLog()}`;
+}
+function vaultBox(c){
+  const v=S.vf&&S.vf.id===c.id?S.vf:null;
+  if(v&&v.data){const d=v.data;return `<div class="panel" style="margin-top:10px;background:var(--bg)"><div class="meta"><b>Dados completos (confidencial)</b></div>
+  <div class="meta">Nome: ${esc(d.nome)}<br>Email: ${esc(d.email)}<br>Telemóvel: ${esc(d.telemovel||'—')}<br>NIF: ${esc(d.nif||'—')}<br>Morada: ${esc(d.morada||'—')}<br>Consentimento: ${esc(d.consentimentoEm||'—')}<br>Conta criada: ${esc(d.criadoEm)}</div>
+  <div class="acts"><button class="btn" data-a="vclose">Esconder dados</button></div></div>`}
+  if(v)return `<div class="panel" style="margin-top:10px;background:var(--bg)"><label class="lbl">Código de segurança<input id="dc" type="password" autocomplete="off" aria-label="Código de segurança"></label>${v.err?`<div class="meta" style="color:var(--danger)">${esc(v.err)}</div>`:''}
+  <div class="acts"><button class="btn" data-a="vgo" data-v="${c.id}">Ver dados</button><button class="btn" data-a="vclose">Cancelar</button></div></div>`;
+  return `<div class="acts"><button class="btn" data-a="vopen" data-v="${c.id}">Ver dados completos</button></div>`;
+}
+function accessLog(){
+  if(!ON||!ACC.length)return '';
+  return `<h2 class="sec">Registo de acessos a dados pessoais</h2><div class="panel tbl"><table><thead><tr><th>Quando</th><th>Ação</th><th>Cliente</th><th>IP</th></tr></thead><tbody>${ACC.map(a=>`<tr><td>${esc(a.at)}</td><td>${a.ok?'Consulta de dados':'<span style="color:var(--danger)">Código errado</span>'}</td><td>${esc(a.name||'—')}</td><td>${esc(a.ip||'')}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function cliList(l){
   return l.length?`<div class="grid">${l.map(c=>`<div class="panel"><div class="row"><div><h3 style="font-size:17px">${esc(c.name)}</h3><div class="meta">${c.mail} · ${c.city} · desde ${c.since}</div></div><span class="pill ${c.st==='ativo'?'p-ok':'p-bad'}">${c.st==='ativo'?'Ativo':'Bloqueado'}</span></div>
   <div class="meta num" style="margin-top:8px">${c.res} reservas · ${eur(c.spent,0)} gastos · ${c.pts} pontos</div>
   ${c.noshow>=3?`<div class="meta" style="color:var(--danger);margin-top:4px">${c.noshow} faltas sem aviso. Considere limitar reservas.</div>`:c.noshow?`<div class="meta" style="margin-top:4px">${c.noshow} falta sem aviso</div>`:''}
+  ${c.consent?`<div class="meta" style="margin-top:6px">Consentimento RGPD dado em ${esc(c.consent)}</div>`:''}
+  ${ON?vaultBox(c):''}
   <div class="acts">${c.st==='ativo'?confirmBtn('bl'+c.id,'Bloquear conta','block',c.id):`<button class="btn" data-a="unblock" data-v="${c.id}">Desbloquear</button>`}</div></div>`).join('')}</div>`:'<div class="empty">Nenhum cliente encontrado.</div>';
 }function res(){
   const F=[['todas','Todas'],['confirmada','Confirmadas'],['concluida','Concluídas'],['problema','Com problema']];

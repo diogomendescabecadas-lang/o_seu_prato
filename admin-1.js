@@ -38,5 +38,5 @@ let RES=ON?[]:[
  {c:'OSP-E2',cl:'Carla Nunes',r:'massa',when:'Qua · 13:15',n:2,tot:36,st:'concluida',m:'Apple Pay',ps:'pago'}
 ];
 let WEEKS=ON?[]:[['S34',17900],['S35',19200],['S36',18400],['S37',21300],['S38',22800],['S39',24100],['S40',23600],['S41',25400]];
-let PRE=[];
+let PRE=[];let ACC=[];
 let DISP=[];
