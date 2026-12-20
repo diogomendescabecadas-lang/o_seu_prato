@@ -4,6 +4,7 @@ async function loadAll(first){
     DISP=await OSP.get('/api/admin/disputas',S.key).catch(()=>[]);
     APOIO=await OSP.get('/api/admin/apoio',S.key).catch(()=>[]);
     ADSL=await OSP.get('/api/admin/publicidade',S.key).catch(()=>[]);
+    ALR=await OSP.get('/api/admin/alertas',S.key).catch(()=>ALR);
     await loadMenu();
     const [rs,cl,rv,sum,pre]=await Promise.all([OSP.get('/api/admin/restaurantes',S.key),OSP.get('/api/admin/clientes',S.key),OSP.get('/api/admin/reservas',S.key),OSP.get('/api/admin/resumo',S.key),OSP.get('/api/admin/preregistos',S.key)]);
     S.sum=sum;PRE=pre;ACC=await OSP.get('/api/admin/acessos',S.key).catch(()=>[]);
@@ -57,6 +58,7 @@ async function realAction(a,v,t){
       try{const d=await OSP.post('/api/admin/restaurantes/'+encodeURIComponent(v)+'/banco',{codigo:code},S.key);S.vb={id:v,err:'',data:d,code}}catch(e){S.vb={id:v,err:e.message,data:null}}
       render();return true}
     case 'vbset':{const [id,est]=v.split(':');try{await OSP.post('/api/admin/restaurantes/'+encodeURIComponent(id)+'/banco/estado',{codigo:S.vb.code,estado:est},S.key);toast(est==='validado'?'NIB validado':'NIB recusado');S.vb=null;await loadAll()}catch(e){S.vb.err=e.message;render()}return true}
+    case 'alres':run('/api/admin/alertas/'+v+'/resolver',{},'Alerta marcado como visto');return true;
     case 'closekey':S.newKey=null;render();return true;
     case 'approve':{const r=await run('/api/admin/restaurantes/'+v+'/estado',{estado:'ativo'});if(r&&r.restaurantKey){S.newKey={name:R(v).name,key:r.restaurantKey};S.tab='rest';render()}return true}
     case 'reject':run('/api/admin/restaurantes/'+v+'/recusar',{},'Pedido recusado');return true;
@@ -87,7 +89,7 @@ async function realAction(a,v,t){
 function render(){
   if(ON&&!S.key){$('#app').innerHTML=loginView();return}
   if(ON&&S.loading){$('#app').innerHTML='<main><div class="empty">A carregar…</div></main>';return}
-  const body={geral,rest,cli,res,disp,pag,com,menus,apoio,pub,rel}[S.tab]();
-  $('#app').innerHTML=header()+`<main>${body}</main>`;
+  const body={geral,rest,cli,res,disp,pag,com,menus,apoio,pub,alertas,rel}[S.tab]();
+  $('#app').innerHTML=header()+alertBanner()+`<main>${body}</main>`;
   const q=$('#q');if(q)q.addEventListener('input',e=>{S.q=e.target.value;const t=S.q.trim().toLowerCase();$('#cl').innerHTML=cliList(CL.filter(c=>!t||(c.name+c.city).toLowerCase().includes(t)))});
 }

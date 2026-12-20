@@ -30,3 +30,20 @@ document.addEventListener('change',e=>{
     AD.img=d;const p=document.getElementById('ad-p');p.src=d;p.hidden=false;URL.revokeObjectURL(im.src)};
   im.onerror=()=>{m.textContent='Não foi possível ler a imagem.'};im.src=URL.createObjectURL(f);
 });
+
+/* Separador Alertas: anomalias no percurso do dinheiro e tentativas suspeitas */
+let ALR={open:0,items:[]};
+const ALK={contas_desequilibradas:'Contas desequilibradas',comissao_abaixo_minimo:'Comissão abaixo do mínimo',movimento_negativo:'Movimento negativo',pagamento_excessivo:'Pagamento acima do devido',reembolsos_anormais:'Reembolsos anormais',nib_alterado:'NIB alterado',transferencia_nib_recente:'Transferência para NIB recente',transferencia_elevada:'Transferência elevada',webhook_invalido:'Webhook de pagamentos forjado',codigo_seguranca_errado:'Código de segurança errado','2fa_errado':'Código de entrada errado',banco_bloqueado:'Área bancária bloqueada'};
+function alertBanner(){
+  const c=ALR.items.filter(a=>!a.resolved&&a.severity==='critica').length;
+  if(!ON||!ALR.open||S.tab==='alertas')return '';
+  return `<div style="background:${c?'var(--danger)':'var(--gold,#b7791f)'};color:#fff;padding:10px 16px;text-align:center;font-weight:700"><button data-a="tab" data-v="alertas" style="color:#fff;text-decoration:underline;font-weight:700">${c?'ALERTA CRÍTICO: ':'Atenção: '}${ALR.open} alerta${ALR.open>1?'s':''} de segurança por ver</button></div>`;
+}
+function alertas(){
+  if(!ON)return '<div class="empty">Os alertas aparecem aqui quando o serviço estiver ligado.</div>';
+  const sev={critica:['Crítico','p-bad'],alta:['Alto','p-bad'],media:['Médio','']};
+  return `<p class="meta" style="margin-top:0">O sistema verifica de 5 em 5 minutos se as contas batem certo (dinheiro recebido = comissão + acerto), se a comissão nunca desce dos 8%, se algum restaurante recebeu mais do que devia, e vigia reembolsos em excesso, NIB alterados, tentativas de forjar pagamentos e códigos errados. Alertas altos e críticos também seguem por email.</p>
+  ${ALR.items.length?`<div class="grid">${ALR.items.map(a=>{const [l,c]=sev[a.severity]||['',''];return `<div class="panel" style="${a.resolved?'opacity:.55':''}"><div class="row"><div style="min-width:0"><h3 style="font-size:16px">${esc(ALK[a.kind]||a.kind)}</h3><div class="meta">${esc(a.at)}</div></div><span class="pill ${c}">${l}</span></div>
+  <div class="meta" style="margin-top:8px;color:var(--ink)">${esc(a.detail)}</div>
+  ${a.resolved?`<div class="meta">Visto em ${esc(a.resolvedAt||'')}</div>`:`<div class="acts"><button class="btn" data-a="alres" data-v="${a.id}">Marcar como visto</button></div>`}</div>`}).join('')}</div>`:'<div class="empty">Sem alertas. Tudo em ordem.</div>'}`;
+}
