@@ -60,6 +60,13 @@ button[disabled]{opacity:.6}
     <label>Nome do proprietário (gerente)<input type="text" name="proprietario" autocomplete="name" ></label>
     <label>Contacto direto do proprietário<input type="tel" name="contactoProprietario" autocomplete="tel" inputmode="tel"></label>
     <label>Email do proprietário<input type="email" name="emailProprietario" autocomplete="email" inputmode="email"></label>
+    <h2>Dados bancários</h2>
+    <p class="fine" style="margin:0">É para este NIB que enviamos o valor das refeições (já sem a comissão). Os dados ficam cifrados e só o restaurante os vê, com a password bancária.</p>
+    <label>Titular da conta<input type="text" name="titularConta" autocomplete="off" maxlength="100"></label>
+    <label>NIB ou IBAN <small>21 dígitos ou PT50…</small><input type="text" name="nib" autocomplete="off" inputmode="text" maxlength="34"></label>
+    <label>Comprovativo bancário <small>PDF, JPG ou PNG, até 1,4 MB — documento do banco com o NIB e o titular</small><input type="file" name="comprovativo" accept="application/pdf,image/jpeg,image/png"></label>
+    <label>Password bancária <small>só o restaurante a conhece; serve para ver ou alterar o NIB. Diferente da password de entrada.</small><input type="password" name="passwordBanco" autocomplete="new-password" maxlength="72"></label>
+    <label>Repetir a password bancária<input type="password" name="passwordBanco2" autocomplete="new-password" maxlength="72"></label>
     <h2>Palavra-passe de entrada</h2>
     <label>Password <small>mínimo 8 caracteres, com letras e números</small><input type="password" name="password" autocomplete="new-password" maxlength="72"></label>
     <label>Repetir a password<input type="password" name="password2" autocomplete="new-password" maxlength="72"></label>
@@ -75,6 +82,13 @@ button[disabled]{opacity:.6}
 var f=document.getElementById('f'),b=document.getElementById('b'),m=document.getElementById('m');
 function show(t,c){m.textContent=t;m.className='msg '+c;m.hidden=false;m.scrollIntoView({block:'center'})}
 function nifOk(n){if(!/^[0-9]{9}$/.test(n)||n[0]==='0'||n[0]==='4')return false;var s=0;for(var i=0;i<8;i++)s+=+n[i]*(9-i);var c=11-(s%11);return +n[8]===(c>=10?0:c)}
+var proof='';
+f.comprovativo.addEventListener('change',function(){
+  proof='';var x=f.comprovativo.files[0];if(!x)return;
+  if(!/^(application\/pdf|image\/jpeg|image\/png)$/.test(x.type)){show('O comprovativo tem de ser PDF, JPG ou PNG.','err');f.comprovativo.value='';return}
+  if(x.size>1400000){show('O comprovativo tem mais de 1,4 MB. Reduza o tamanho.','err');f.comprovativo.value='';return}
+  var r=new FileReader();r.onload=function(){proof=r.result};r.readAsDataURL(x);
+});
 f.addEventListener('submit',function(e){
   e.preventDefault();
   var d=new FormData(f),v=function(k){return String(d.get(k)||'').trim()};
@@ -82,14 +96,20 @@ f.addEventListener('submit',function(e){
   for(var i=0;i<req.length;i++)if(!v(req[i][0])){show('Indique '+req[i][1]+'.','err');return}
   if(!nifOk(v('nif').replace(/\D/g,''))){show('O NIF não é válido (9 dígitos).','err');return}
   if(v('horarioDe')>=v('horarioAte')){show('A hora de abertura tem de ser antes da hora de fecho.','err');return}
+  if(!v('titularConta')||!v('nib')){show('Indique o titular da conta e o NIB.','err');return}
+  if(!proof){show('Junte o comprovativo bancário.','err');return}
+  var pb=String(d.get('passwordBanco')||'');
+  if(pb.length<8||!/[A-Za-z]/.test(pb)||!/[0-9]/.test(pb)){show('A password bancária precisa de 8 ou mais caracteres, com letras e números.','err');return}
+  if(pb!==d.get('passwordBanco2')){show('As duas passwords bancárias não são iguais.','err');return}
   var pw=String(d.get('password')||'');
   if(pw.length<8||!/[A-Za-z]/.test(pw)||!/[0-9]/.test(pw)){show('A password precisa de 8 ou mais caracteres, com letras e números.','err');return}
+  if(pb===pw){show('A password bancária tem de ser diferente da password de entrada.','err');return}
   if(pw!==d.get('password2')){show('As duas passwords não são iguais.','err');return}
   if(!f.consentimento.checked){show('Para continuar, aceite a caixa de consentimento.','err');return}
   if(!OSP.on){show('O serviço ainda não está ligado. Volte mais tarde.','err');return}
   b.disabled=true;b.textContent='A enviar…';
-  OSP.post('/api/restaurantes/adesao',{nome:v('nome'),morada:v('morada'),cidade:v('cidade'),cozinha:v('cozinha')||undefined,email:v('email'),telefone:v('telefone'),nif:v('nif').replace(/\D/g,''),licenca:v('licenca'),lugares:Number(v('lugares')),horarioDe:v('horarioDe'),horarioAte:v('horarioAte'),diasFecho:d.getAll('dia').map(Number),proprietario:v('proprietario'),contactoProprietario:v('contactoProprietario'),emailProprietario:v('emailProprietario'),password:pw,consentimento:true,_gotcha:d.get('_gotcha')||undefined})
-    .then(function(){f.reset();show('Pedido enviado. A administração vai analisar e a entrada fica disponível quando for aprovado.','ok');b.hidden=true})
+  OSP.post('/api/restaurantes/adesao',{nome:v('nome'),morada:v('morada'),cidade:v('cidade'),cozinha:v('cozinha')||undefined,email:v('email'),telefone:v('telefone'),nif:v('nif').replace(/\D/g,''),licenca:v('licenca'),lugares:Number(v('lugares')),horarioDe:v('horarioDe'),horarioAte:v('horarioAte'),diasFecho:d.getAll('dia').map(Number),proprietario:v('proprietario'),contactoProprietario:v('contactoProprietario'),emailProprietario:v('emailProprietario'),password:pw,titularConta:v('titularConta'),nib:v('nib'),comprovativo:proof,passwordBanco:pb,consentimento:true,_gotcha:d.get('_gotcha')||undefined})
+    .then(function(){f.reset();proof='';show('Pedido enviado. A administração vai analisar e a entrada fica disponível quando for aprovado.','ok');b.hidden=true})
     .catch(function(e){show(e.message||'Não foi possível enviar. Tente outra vez.','err');b.disabled=false;b.textContent='Enviar pedido'});
 });
 </script>

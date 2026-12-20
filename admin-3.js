@@ -17,6 +17,7 @@ function rest(){
   ${r.st==='pendente'?`<div class="meta" style="margin-top:8px">${ON?'Pedido de adesão recebido. Contacto: '+esc(r.contact||'—')+'. Veja os dados do registo (código de segurança) e confirme a licença e a morada antes de aprovar.':'Pedido de adesão com documentação enviada. Confirme a licença e a morada antes de aprovar.'}</div>`:`<div class="meta num" style="margin-top:8px">${r.res} reservas · ${eur(r.gmv,0)} · ${r.rating?'★ '+r.rating.toFixed(1):'sem avaliações'}</div>`}
   ${r.why?`<div class="meta" style="margin-top:6px;color:var(--danger)">${r.why}</div>`:''}
   ${ON?restVault(r):''}
+  ${bankVault(r)}
   <div class="acts">${r.st==='pendente'?`<button class="btn ok" data-a="approve" data-v="${r.id}">Aprovar</button>${confirmBtn('rj'+r.id,'Recusar','reject',r.id)}`:
    r.st==='ativo'?`<label class="lbl" style="flex-direction:row;align-items:center;gap:8px">Comissão <input type="number" min="0" max="30" step="0.5" value="${r.rate}" data-rate="${r.id}" aria-label="Comissão de ${esc(r.name)}"> %</label>${confirmBtn('sp'+r.id,'Suspender','suspend',r.id)}`:
    `<button class="btn" data-a="reactivate" data-v="${r.id}">Reativar</button>`}</div></div>`}).join('')}</div>`;
@@ -28,6 +29,21 @@ function cli(){
   return pre+`<label class="search"><input id="q" type="search" placeholder="Procurar cliente ou cidade" value="${esc(S.q)}" autocomplete="off"></label><div id="cl">${cliList(l)}</div>${accessLog()}`;
 }
 const DN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const BKP={nenhum:['Sem NIB','p-bad'],por_validar:['NIB por validar','p-bad'],validado:['NIB validado','p-ok'],recusado:['NIB recusado','p-bad']};
+function bankVault(r){
+  if(!ON)return '';
+  const [l,c]=BKP[r.bank||'nenhum'],v=S.vb&&S.vb.id===r.id?S.vb:null;
+  let h=`<div class="meta" style="margin-top:8px"><span class="pill ${c}">${l}</span>${r.last4?' terminado em ••••'+esc(r.last4):''}</div>`;
+  if(!r.bank||r.bank==='nenhum')return h;
+  if(v&&v.data){const d=v.data,pdf=/^data:application\/pdf/.test(d.comprovativo||'');
+    return h+`<div class="panel" style="margin-top:8px;background:var(--bg)"><div class="meta"><b>Dados bancários (confidencial)</b><br>Titular: ${esc(d.titular)}<br>IBAN: <b class="num">${esc(d.iban.replace(/(.{4})/g,'$1 ').trim())}</b><br>Atualizado: ${esc(d.atualizadoEm||'')}</div>
+    ${d.comprovativo?(pdf?`<div class="acts"><a class="btn" href="${d.comprovativo}" download="comprovativo-${esc(r.id)}.pdf">Descarregar comprovativo (PDF)</a></div>`:`<img src="${d.comprovativo}" alt="Comprovativo bancário" style="width:100%;border-radius:10px;margin-top:8px">`):''}
+    <div class="meta" style="margin-top:8px">Confirme que o titular e o NIB do comprovativo são iguais aos acima antes de validar.</div>
+    ${v.err?`<div class="meta" style="color:var(--danger)">${esc(v.err)}</div>`:''}
+    <div class="acts"><button class="btn ok" data-a="vbset" data-v="${r.id}:validado">Validar NIB</button><button class="btn" data-a="vbset" data-v="${r.id}:recusado">Recusar</button><button class="btn" data-a="vbclose">Esconder</button></div></div>`}
+  if(v)return h+`<div class="panel" style="margin-top:8px;background:var(--bg)"><label class="lbl">Código de segurança<input id="db" type="password" autocomplete="off" aria-label="Código de segurança"></label>${v.err?`<div class="meta" style="color:var(--danger)">${esc(v.err)}</div>`:''}<div class="acts"><button class="btn" data-a="vbgo" data-v="${r.id}">Ver dados</button><button class="btn" data-a="vbclose">Cancelar</button></div></div>`;
+  return h+`<div class="acts"><button class="btn" data-a="vbopen" data-v="${r.id}">Ver NIB e comprovativo</button></div>`;
+}
 function restVault(r){
   const v=S.vr&&S.vr.id===r.id?S.vr:null;
   if(v&&v.data){const d=v.data;return `<div class="panel" style="margin-top:10px;background:var(--bg)"><div class="meta"><b>Dados do restaurante (confidencial)</b></div>
@@ -48,7 +64,7 @@ function vaultBox(c){
 }
 function accessLog(){
   if(!ON||!ACC.length)return '';
-  return `<h2 class="sec">Registo de acessos a dados pessoais</h2><div class="panel tbl"><table><thead><tr><th>Quando</th><th>Ação</th><th>Cliente</th><th>IP</th></tr></thead><tbody>${ACC.map(a=>`<tr><td>${esc(a.at)}</td><td>${a.ok?(a.action.startsWith('ver_restaurante:')?'Dados do restaurante':'Consulta de dados'):'<span style="color:var(--danger)">Código errado</span>'}</td><td>${esc(a.name||(a.action.split(':')[1])||'—')}</td><td>${esc(a.ip||'')}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<h2 class="sec">Registo de acessos a dados pessoais</h2><div class="panel tbl"><table><thead><tr><th>Quando</th><th>Ação</th><th>Cliente</th><th>IP</th></tr></thead><tbody>${ACC.map(a=>`<tr><td>${esc(a.at)}</td><td>${a.ok?(a.action.startsWith('ver_restaurante:')?'Dados do restaurante':a.action.startsWith('ver_banco:')?'Consulta de NIB e comprovativo':a.action.startsWith('validar_banco:')?'NIB validado':a.action.startsWith('recusar_banco:')?'NIB recusado':'Consulta de dados'):'<span style="color:var(--danger)">Código errado</span>'}</td><td>${esc(a.name||(a.action.split(':')[1])||'—')}</td><td>${esc(a.ip||'')}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function cliList(l){
   return l.length?`<div class="grid">${l.map(c=>`<div class="panel"><div class="row"><div><h3 style="font-size:17px">${esc(c.name)}</h3><div class="meta">${c.mail} · ${c.city} · desde ${c.since}</div></div><span class="pill ${c.st==='ativo'?'p-ok':'p-bad'}">${c.st==='ativo'?'Ativo':'Bloqueado'}</span></div>
@@ -86,7 +102,7 @@ function com(){
   <div class="tile"><small>A pagar aos restaurantes</small><b class="num">${eur(due,0)}</b><span>${rows.filter(r=>!r.paid).length} por liquidar</span></div>
   <div class="tile"><small>Já liquidado</small><b class="num">${eur(ON?rows.reduce((a,r)=>a+r.paidOut,0):rows.filter(r=>r.paid).reduce((a,r)=>a+dueOf(r),0),0)}</b><span>${ON?'pago aos restaurantes':rows.filter(r=>r.paid).length+' restaurantes'}</span></div></div>
   <h2 class="sec">Por restaurante</h2><div class="panel tbl"><table><thead><tr><th>Restaurante</th><th>Vendas</th><th>Taxa</th><th>Comissão</th><th>A pagar</th><th>Estado</th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td>${r.name}${r.risk?' <span class="pill p-bad" title="Muitas faltas ou disputas perdidas">Atenção: faltas</span>':''}${r.held?'<div class="meta">Retido: '+eur(r.held)+'</div>':''}</td><td class="num">${eur(r.gmv,0)}</td><td class="num">${r.rate}%</td><td class="num">${eur(comm(r))}</td><td class="num"><b>${eur(dueOf(r))}</b></td><td>${r.paid?'<span class="pill p-ok">Pago</span>':`<button class="btn ok" data-a="settle" data-v="${r.id}">Marcar pago</button>`}</td></tr>`).join('')}</tbody>
+  ${rows.map(r=>`<tr><td>${r.name}${r.risk?' <span class="pill p-bad" title="Muitas faltas ou disputas perdidas">Atenção: faltas</span>':''}${r.held?'<div class="meta">Retido: '+eur(r.held)+'</div>':''}</td><td class="num">${eur(r.gmv,0)}</td><td class="num">${r.rate}%</td><td class="num">${eur(comm(r))}</td><td class="num"><b>${eur(dueOf(r))}</b></td><td>${r.paid?'<span class="pill p-ok">Pago</span>':(ON&&r.bank!=='validado'?`<span class="pill p-bad">Sem NIB validado</span><div class="meta">Valide em Restaurantes</div>`:`${ON&&r.last4?`<div class="meta">Para ••••${esc(r.last4)}</div>`:''}<button class="btn ok" data-a="settle" data-v="${r.id}">Marcar pago</button>`)}</td></tr>`).join('')}</tbody>
   <tfoot><tr><td>Total</td><td class="num">${eur(g,0)}</td><td></td><td class="num">${eur(c)}</td><td class="num">${eur(g-c)}</td><td></td></tr></tfoot></table></div>
   <p class="meta">A taxa de cada restaurante altera-se no separador Restaurantes. Os valores aqui atualizam logo.</p>`;
 }

@@ -8,7 +8,7 @@ async function loadAll(first){
     const [rs,cl,rv,sum,pre]=await Promise.all([OSP.get('/api/admin/restaurantes',S.key),OSP.get('/api/admin/clientes',S.key),OSP.get('/api/admin/reservas',S.key),OSP.get('/api/admin/resumo',S.key),OSP.get('/api/admin/preregistos',S.key)]);
     S.sum=sum;PRE=pre;ACC=await OSP.get('/api/admin/acessos',S.key).catch(()=>[]);
     RS=rs.map(r=>({id:r.id,name:r.name,city:r.city||'—',cuisine:r.cuisine||'—',contact:r.contact,st:RST[r.status],rate:r.ratePct,gmv:r.grossCents/100,res:r.bookings,rating:0,
-      held:r.heldCents/100,risk:r.risk,noShows:r.noShows,noShowRate:r.noShowRatePct,lost:r.disputesLost,paid:r.owedCents<=0,why:r.statusNote,comm:r.commissionCents/100,due:r.owedCents/100,paidOut:r.paidOutCents/100}));
+      held:r.heldCents/100,risk:r.risk,noShows:r.noShows,noShowRate:r.noShowRatePct,lost:r.disputesLost,paid:r.owedCents<=0,bank:r.bankStatus,last4:r.bankLast4,why:r.statusNote,comm:r.commissionCents/100,due:r.owedCents/100,paidOut:r.paidOutCents/100}));
     CL=cl.map(c=>({id:c.id,name:c.name,mail:c.email,city:'—',res:c.bookings,spent:c.spentCents/100,pts:c.points,noshow:c.noShows,since:String(c.since).slice(0,7),consent:c.consentAt,st:c.blocked?'bloqueado':'ativo'}));
     RES=rv.map(b=>{const pay=['pendente_pagamento'].includes(b.status)?'pendente':b.status==='expirada'?'falhado':b.refundedCents>0?'reembolsado':'pago';
       return {c:b.code,id:b.id,cl:b.customerName||'—',r:b.restaurantId,when:b.date.slice(8)+'/'+b.date.slice(5,7)+' · '+b.time,n:b.party,tot:b.totalCents/100,
@@ -41,6 +41,12 @@ async function realAction(a,v,t){
       await loadAll();render();return true}
     case 'adtoggle':{const [id,on]=v.split(':');run('/api/admin/publicidade/'+id+'/estado',{ativo:on==='1'},on==='1'?'Anúncio ativado':'Anúncio parado');return true}
     case 'addel':run('/api/admin/publicidade/'+v+'/apagar',{},'Anúncio apagado');return true;
+    case 'vbopen':S.vb={id:v,err:'',data:null};render();return true;
+    case 'vbclose':S.vb=null;render();return true;
+    case 'vbgo':{const code=($('#db')||{}).value||'';if(!code){S.vb.err='Introduza o código.';render();return true}
+      try{const d=await OSP.post('/api/admin/restaurantes/'+encodeURIComponent(v)+'/banco',{codigo:code},S.key);S.vb={id:v,err:'',data:d,code}}catch(e){S.vb={id:v,err:e.message,data:null}}
+      render();return true}
+    case 'vbset':{const [id,est]=v.split(':');try{await OSP.post('/api/admin/restaurantes/'+encodeURIComponent(id)+'/banco/estado',{codigo:S.vb.code,estado:est},S.key);toast(est==='validado'?'NIB validado':'NIB recusado');S.vb=null;await loadAll()}catch(e){S.vb.err=e.message;render()}return true}
     case 'closekey':S.newKey=null;render();return true;
     case 'approve':{const r=await run('/api/admin/restaurantes/'+v+'/estado',{estado:'ativo'});if(r&&r.restaurantKey){S.newKey={name:R(v).name,key:r.restaurantKey};S.tab='rest';render()}return true}
     case 'reject':run('/api/admin/restaurantes/'+v+'/recusar',{},'Pedido recusado');return true;
