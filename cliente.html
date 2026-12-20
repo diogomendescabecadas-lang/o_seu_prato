@@ -177,6 +177,10 @@ textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-r
 .stars button{font-size:30px;color:var(--line);padding:0 2px}
 .stars button.on{color:var(--gold)}
 .empty{text-align:center;color:var(--muted);padding:36px 12px}
+.adbox{margin:28px 0 8px}.adbox small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.adbox .adf{display:block;position:relative;width:100%;aspect-ratio:16/5;border-radius:14px;overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+.adbox .adf img{width:100%;height:100%;object-fit:cover;display:block;animation:adin .5s}.adbox .dots{display:flex;gap:6px;justify-content:center;margin-top:8px}.adbox .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.adbox .dots i.on{background:var(--terra)}
+@keyframes adin{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.adbox .adf img{animation:none}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:50;max-width:90%}
 .rside .logo{margin-left:6px}.themebtn{width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
 .themebtn svg{width:18px;height:18px}
@@ -725,11 +729,22 @@ function account(){
   return `<button class="back" data-a="go" data-v="${S.back||'home'}">← Voltar</button><h1 style="font-size:28px;margin-bottom:12px">${reg?'Criar conta':'Entrar'}</h1>
   <div class="panel">${tabs}${body}</div>`;
 }
+let ADS=[],adi=0;const adSeen=new Set();
+async function loadAds(){if(!ON)return;try{ADS=await OSP.get('/api/publicidade');adi=0;render()}catch(e){}}
+function adBox(){
+  if(!ON||!ADS.length||!['home','rest','favs','orders','me'].includes(S.screen))return '';
+  const a=ADS[adi%ADS.length];
+  if(!adSeen.has(a.id)){adSeen.add(a.id);OSP.post('/api/publicidade/'+a.id+'/vista',{}).catch(()=>{})}
+  const img=`<img src="${a.image}" alt="${esc(a.title)}" loading="lazy">`;
+  return `<aside class="adbox" aria-label="Publicidade"><small>Publicidade</small><div id="ad">${a.link?`<a class="adf" data-ad="${a.id}" href="${esc(a.link)}" target="_blank" rel="noopener sponsored">${img}</a>`:`<div class="adf">${img}</div>`}</div>${ADS.length>1?`<div class="dots" aria-hidden="true">${ADS.map((_,i)=>`<i class="${i===adi%ADS.length?'on':''}"></i>`).join('')}</div>`:''}</aside>`;
+}
+setInterval(()=>{if(ADS.length>1&&!document.hidden&&document.getElementById('ad')){adi=(adi+1)%ADS.length;const box=document.querySelector('.adbox');if(box)box.outerHTML=adBox()}},7000);
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-ad]');if(a)OSP.post('/api/publicidade/'+a.dataset.ad+'/clique',{}).catch(()=>{})});
 function render(){
   if(S.loading){$('#app').innerHTML=header()+`<main><div class="empty">A carregar restaurantes…</div></main>`;return}
   if(S.err&&S.screen==='home'&&!R.length){$('#app').innerHTML=header()+`<main><div class="empty"><h2>Sem ligação</h2><p>${esc(S.err)}</p><button class="btn" data-a="reload">Tentar outra vez</button></div></main>`;return}
   const sc={home,rest:restaurant,order,cart,reserve,pay,done,favs,orders,me,account,fatura}[S.screen]();
-  $('#app').innerHTML=header()+`<main>${sc}</main>`+bnav()+reviewModal();
+  $('#app').innerHTML=header()+`<main>${sc}${adBox()}</main>`+bnav()+reviewModal();
   const q=$('#q');if(q){q.addEventListener('input',e=>{S.q=e.target.value;if(S.view==='map'){S.fit=true;mapRefresh()}else $('#list').innerHTML=listHTML()})}
   const n=$('#note');if(n)n.addEventListener('input',e=>S.note=e.target.value);
   document.querySelectorAll('input[data-dn]').forEach(el=>el.addEventListener('input',e=>{(S.dn||(S.dn={}))[el.dataset.dn]=e.target.value}));
@@ -1023,7 +1038,7 @@ async function gate(){
       catch(er){m.textContent=er.message}};
   });
 }
-(async()=>{if(ON&&!(await gate()))return;if(ON)loadData();else render()})();
+(async()=>{if(ON&&!(await gate()))return;if(ON){loadData();loadAds()}else render()})();
 </script>
 
 </body>

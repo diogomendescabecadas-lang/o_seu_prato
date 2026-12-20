@@ -3,6 +3,7 @@ async function loadAll(first){
   try{
     DISP=await OSP.get('/api/admin/disputas',S.key).catch(()=>[]);
     APOIO=await OSP.get('/api/admin/apoio',S.key).catch(()=>[]);
+    ADSL=await OSP.get('/api/admin/publicidade',S.key).catch(()=>[]);
     await loadMenu();
     const [rs,cl,rv,sum,pre]=await Promise.all([OSP.get('/api/admin/restaurantes',S.key),OSP.get('/api/admin/clientes',S.key),OSP.get('/api/admin/reservas',S.key),OSP.get('/api/admin/resumo',S.key),OSP.get('/api/admin/preregistos',S.key)]);
     S.sum=sum;PRE=pre;ACC=await OSP.get('/api/admin/acessos',S.key).catch(()=>[]);
@@ -34,6 +35,12 @@ async function realAction(a,v,t){
     case 'vrgo':{const code=($('#dr')||{}).value||'';if(!code){S.vr.err='Introduza o código.';render();return true}
       try{const d=await OSP.post('/api/admin/restaurantes/'+encodeURIComponent(v)+'/dados',{codigo:code},S.key);S.vr={id:v,err:'',data:d}}catch(e){S.vr={id:v,err:e.message,data:null}}
       render();loadAll();return true}
+    case 'adadd':{const m=$('#ad-m'),t=($('#ad-t').value||'').trim();
+      if(!t){m.textContent='Indique o título.';return true}if(!AD.img){m.textContent='Escolha uma imagem.';return true}
+      try{await OSP.post('/api/admin/publicidade',{titulo:t,link:($('#ad-l').value||'').trim()||undefined,de:$('#ad-d').value||undefined,ate:$('#ad-a').value||undefined,imagem:AD.img},S.key);AD.img='';toast('Anúncio publicado')}catch(e){m.textContent=e.message;return true}
+      await loadAll();render();return true}
+    case 'adtoggle':{const [id,on]=v.split(':');run('/api/admin/publicidade/'+id+'/estado',{ativo:on==='1'},on==='1'?'Anúncio ativado':'Anúncio parado');return true}
+    case 'addel':run('/api/admin/publicidade/'+v+'/apagar',{},'Anúncio apagado');return true;
     case 'closekey':S.newKey=null;render();return true;
     case 'approve':{const r=await run('/api/admin/restaurantes/'+v+'/estado',{estado:'ativo'});if(r&&r.restaurantKey){S.newKey={name:R(v).name,key:r.restaurantKey};S.tab='rest';render()}return true}
     case 'reject':run('/api/admin/restaurantes/'+v+'/recusar',{},'Pedido recusado');return true;
@@ -63,7 +70,7 @@ async function realAction(a,v,t){
 function render(){
   if(ON&&!S.key){$('#app').innerHTML=loginView();return}
   if(ON&&S.loading){$('#app').innerHTML='<main><div class="empty">A carregar…</div></main>';return}
-  const body={geral,rest,cli,res,disp,pag,com,menus,apoio,rel}[S.tab]();
+  const body={geral,rest,cli,res,disp,pag,com,menus,apoio,pub,rel}[S.tab]();
   $('#app').innerHTML=header()+`<main>${body}</main>`;
   const q=$('#q');if(q)q.addEventListener('input',e=>{S.q=e.target.value;const t=S.q.trim().toLowerCase();$('#cl').innerHTML=cliList(CL.filter(c=>!t||(c.name+c.city).toLowerCase().includes(t)))});
 }
