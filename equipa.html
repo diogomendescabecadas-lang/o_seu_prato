@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Apoio — O Seu Prato</title>
+<style>
+:root{--bg:#FBF1E3;--surface:#FFF9F0;--ink:#2E1F15;--muted:#6A5748;--line:#E6D3BB;--terra:#C0502D;--olive:#566A33;--olive-soft:#E3E8CF;--danger:#B3261E;--note:#FFF3C4}
+@media (prefers-color-scheme:dark){:root{--bg:#1B130D;--surface:#261A12;--ink:#F6E9D8;--muted:#B49C86;--line:#41301F;--terra:#E0714B;--olive:#A9BE78;--olive-soft:#323B1F;--danger:#FF8A80;--note:#4A3F18}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,'Segoe UI',sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:5}
+header b{font-size:18px}header span{color:var(--muted);font-size:14px;margin-left:auto}
+main{max-width:760px;margin:0 auto;padding:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+h1,h2,h3{margin:0 0 8px}h2{font-size:18px}h3{font-size:16px}
+label{display:grid;gap:6px;font-weight:600;margin-bottom:12px}
+input,textarea,select{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px;min-height:46px;width:100%}
+textarea{min-height:110px;resize:vertical}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;background:var(--terra);color:#fff}
+button.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{opacity:.6}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{background:transparent;color:var(--muted);border:1.5px solid var(--line)}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.meta{color:var(--muted);font-size:14px}.err{color:var(--danger);font-weight:600;margin:8px 0}.ok{color:var(--olive);font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--olive-soft);color:var(--olive)}.pill.b{background:#F7D9D3;color:var(--danger)}
+.item{cursor:pointer}.item:hover{border-color:var(--terra)}
+.msg{border-radius:12px;padding:10px 12px;margin:8px 0;border:1px solid var(--line);white-space:pre-wrap;word-break:break-word}
+.msg.enviada{background:var(--olive-soft);margin-left:24px}.msg.recebida{background:var(--bg);margin-right:24px}.msg.nota{background:var(--note)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.tw{overflow-x:auto}
+</style></head>
+<body>
+<header><b>Apoio · O Seu Prato</b><span id="who"></span></header>
+<main id="app"></main>
+<script src="api.js"></script>
+<script>
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var S={tok:'',me:null,tab:'pedidos',est:'aberto',list:[],tk:null,prof:null,res:null,err:'',info:'',q:'',view:'list',busy:false};
+try{S.tok=sessionStorage.getItem('osp_eq')||''}catch(e){}
+var eur=function(c){return (c/100).toFixed(2).replace('.',',')+' €'};
+var ST={confirmada:'Confirmada',pendente_pagamento:'Por pagar',chegou:'Chegou',sentada:'Sentada',concluida:'Concluída',cancelada:'Cancelada',nao_veio:'Não veio',expirada:'Expirada'};
+function api(m,p,b){return (m==='GET'?OSP.get(p,S.tok):OSP.post(p,b||{},S.tok))}
+function fail(e){if(e.status===401&&S.tok){S.tok='';S.me=null;try{sessionStorage.removeItem('osp_eq')}catch(x){}S.err='Sessão terminada. Entre outra vez.'}else S.err=e.message;render()}
+function render(){
+  $('#who').innerHTML=S.me?esc(S.me.nome)+' · <a href="#" data-a="sair" style="color:inherit">Sair</a>':'';
+  var h='';
+  if(!S.tok||!S.me)h=loginV();
+  else if(S.me.mudarPassword)h=passV();
+  else h=S.view==='tk'?tkV():S.view==='cli'?cliV():S.view==='rest'?restV():S.view==='nova'?novaV():mainV();
+  $('#app').innerHTML=h;
+}
+function loginV(){return '<div class="panel" style="max-width:420px;margin:40px auto"><h2>Entrar</h2><p class="meta">Área da equipa de apoio.</p><label>Email<input id="e" type="email" autocomplete="username"></label><label>Password<input id="p" type="password" autocomplete="current-password"></label>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<button data-a="entrar" '+(S.busy?'disabled':'')+'>Entrar</button></div>'}
+function passV(){return '<div class="panel" style="max-width:420px;margin:40px auto"><h2>Escolha a sua password</h2><p class="meta">A password temporária só serve uma vez. Use 10 ou mais caracteres, com letras e números.</p><label>Password temporária<input id="p0" type="password" autocomplete="current-password"></label><label>Nova password<input id="p1" type="password" autocomplete="new-password"></label><label>Repetir<input id="p2" type="password" autocomplete="new-password"></label>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<button data-a="mudar">Guardar</button></div>'}
+function mainV(){
+  var t='<div class="tabs"><button data-a="tab" data-v="pedidos" aria-pressed="'+(S.tab==='pedidos')+'">Pedidos</button><button data-a="tab" data-v="procurar" aria-pressed="'+(S.tab==='procurar')+'">Procurar cliente ou restaurante</button></div>';
+  if(S.info)t+='<div class="ok">'+esc(S.info)+'</div>';
+  if(S.err)t+='<div class="err">'+esc(S.err)+'</div>';
+  if(S.tab==='procurar'){
+    t+='<div class="panel"><label>Nome, email ou telefone<input id="q" value="'+esc(S.q)+'" placeholder="Pelo menos 3 letras"></label><button data-a="procura">Procurar</button></div>';
+    if(S.res){t+='<h2>Clientes</h2>'+(S.res.clientes.length?S.res.clientes.map(function(c){return '<div class="panel item" data-a="cli" data-v="'+c.id+'"><b>'+esc(c.name)+'</b><div class="meta">'+esc(c.email)+' · '+esc(c.phone||'')+'</div></div>'}).join(''):'<p class="meta">Nenhum.</p>')+'<h2>Restaurantes</h2>'+(S.res.restaurantes.length?S.res.restaurantes.map(function(c){return '<div class="panel item" data-a="rest" data-v="'+esc(c.id)+'"><b>'+esc(c.name)+'</b> <span class="pill">'+esc(c.status)+'</span><div class="meta">'+esc(c.city||'')+' · '+esc(c.email||'')+'</div></div>'}).join(''):'<p class="meta">Nenhum.</p>')}
+    return t;
+  }
+  t+='<div class="tabs"><button data-a="est" data-v="aberto" aria-pressed="'+(S.est==='aberto')+'">Abertos</button><button data-a="est" data-v="resolvido" aria-pressed="'+(S.est==='resolvido')+'">Resolvidos</button></div>';
+  t+=S.list.length?S.list.map(function(x){return '<div class="panel item" data-a="tk" data-v="'+x.id+'"><div class="row"><div><b>'+esc(x.subject||'Pedido de apoio')+'</b><div class="meta">'+esc(x.name)+' · '+esc(x.role)+(x.origin==='saida'?' · enviado por nós':'')+'</div></div><span class="meta">'+esc(String(x.lastAt).slice(5,16))+'</span></div>'+(x.assignedTo?'<div class="meta">Com '+esc(x.assignedTo)+'</div>':'')+'</div>'}).join(''):'<p class="meta">Sem pedidos.</p>';
+  return t;
+}
+function bk(v){return '<button class="g" data-a="voltar">← Voltar</button>'}
+function tkV(){
+  var t=S.tk;if(!t)return '';
+  var h=bk()+(S.info?'<div class="ok" style="margin-top:8px">'+esc(S.info)+'</div>':'')+'<div class="panel" style="margin-top:12px"><div class="row"><div><h2>'+esc(t.subject||'Pedido de apoio')+'</h2><div class="meta">'+esc(t.name)+' · '+esc(t.email)+(t.code?' · reserva '+esc(t.code):'')+'</div></div><span class="pill '+(t.status==='aberto'?'b':'')+'">'+esc(t.status)+'</span></div>';
+  h+='<div class="acts">'+(t.customerId?'<button class="g" data-a="cli" data-v="'+t.customerId+'">Ver histórico do cliente</button>':'')+(t.restaurantId?'<button class="g" data-a="rest" data-v="'+esc(t.restaurantId)+'">Ver histórico do restaurante</button>':'')+'</div></div>';
+  if(t.origin!=='saida')h+='<div class="msg recebida"><div class="meta">Pedido original · '+esc(t.createdAt)+'</div>'+esc(t.message)+'</div>';
+  if(t.transcript&&t.transcript.length)h+='<details><summary class="meta">Conversa anterior com o assistente</summary>'+t.transcript.map(function(m){return '<div class="meta"><b>'+esc(m.papel)+':</b> '+esc(m.texto)+'</div>'}).join('')+'</details>';
+  h+=t.messages.map(function(m){return '<div class="msg '+m.kind+'"><div class="meta">'+({enviada:'Enviado por '+esc(m.agent),recebida:'Resposta recebida (registada por '+esc(m.agent)+')',nota:'Nota interna · '+esc(m.agent)})[m.kind]+' · '+esc(m.at)+'</div>'+esc(m.body)+'</div>'}).join('');
+  h+='<div class="panel"><label>Mensagem<textarea id="tx" placeholder="Escreva a resposta ou nota"></textarea></label>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="acts"><button data-a="resp" '+(S.busy?'disabled':'')+'>Enviar por email</button><button class="g" data-a="nota">Guardar como nota interna</button><button class="g" data-a="recebida">Registar resposta recebida</button><button class="g" data-a="resolver" data-v="'+(t.status==='aberto'?'resolvido':'aberto')+'">'+(t.status==='aberto'?'Marcar resolvido':'Reabrir')+'</button></div></div>';
+  return h;
+}
+function bookT(l,col){return '<div class="tw"><table><thead><tr><th>Código</th><th>'+col+'</th><th>Data</th><th>Pessoas</th><th>Estado</th><th>Valor</th></tr></thead><tbody>'+l.map(function(b){return '<tr><td>'+esc(b.code)+'</td><td>'+esc(b.restaurant||b.customer)+'</td><td>'+esc(b.date)+' '+esc(b.time)+'</td><td>'+b.party+'</td><td>'+esc(ST[b.status]||b.status)+(b.dispute?' ⚠':'')+'</td><td>'+eur(b.totalCents)+'</td></tr>'}).join('')+'</tbody></table></div>'}
+function tkList(l){return l.length?l.map(function(x){return '<div class="panel item" data-a="tk" data-v="'+x.id+'"><b>'+esc(x.subject||String(x.message).slice(0,60))+'</b> <span class="pill '+(x.status==='aberto'?'b':'')+'">'+esc(x.status)+'</span><div class="meta">'+esc(x.createdAt)+'</div></div>'}).join(''):'<p class="meta">Sem pedidos anteriores.</p>'}
+function cliV(){
+  var p=S.prof;if(!p)return '';var c=p.cliente;
+  return bk()+'<div class="panel" style="margin-top:12px"><h2>'+esc(c.name)+(c.blocked?' <span class="pill b">Conta bloqueada</span>':'')+'</h2><div class="meta">'+esc(c.email)+' · '+esc(c.phone||'sem telefone')+' · cliente desde '+esc(String(c.createdAt).slice(0,10))+'</div><div class="acts"><button data-a="nova" data-v="cliente:'+c.id+'">Enviar mensagem por email</button></div></div><h2>Reservas</h2><div class="panel">'+(p.bookings.length?bookT(p.bookings,'Restaurante'):'<p class="meta">Sem reservas.</p>')+'</div><h2>Pedidos de apoio</h2>'+tkList(p.tickets);
+}
+function restV(){
+  var p=S.prof;if(!p)return '';var r=p.restaurante;
+  return bk()+'<div class="panel" style="margin-top:12px"><h2>'+esc(r.name)+' <span class="pill">'+esc(r.status)+'</span></h2><div class="meta">'+esc(r.address||'')+', '+esc(r.city||'')+'<br>Restaurante: '+esc(r.email||'')+' · '+esc(r.phone||'')+'<br>Responsável: '+esc(r.owner||'')+' · '+esc(r.ownerPhone||'')+'<br>Horário: '+esc(r.openFrom)+'–'+esc(r.openTo)+'</div><div class="acts"><button data-a="nova" data-v="restaurante:'+esc(r.id)+'">Enviar mensagem por email</button></div></div><h2>Reservas recentes</h2><div class="panel">'+(p.bookings.length?bookT(p.bookings,'Cliente'):'<p class="meta">Sem reservas.</p>')+'</div><h2>Pedidos de apoio</h2>'+tkList(p.tickets);
+}
+function novaV(){
+  var n=S.nova;return bk()+'<div class="panel" style="margin-top:12px"><h2>Nova mensagem</h2><div class="meta">Para: '+esc(n.nome)+'</div><label>Assunto<input id="as" maxlength="120"></label><label>Mensagem<textarea id="tx"></textarea></label>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<button data-a="enviarNova" '+(S.busy?'disabled':'')+'>Enviar por email</button></div>';
+}
+function load(){return api('GET','/api/equipa/pedidos?estado='+S.est).then(function(l){S.list=l;render()}).catch(fail)}
+function me(){return api('GET','/api/equipa/eu').then(function(m){S.me=m;S.err='';render();if(!m.mudarPassword)load()}).catch(fail)}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-a]');if(!t)return;var a=t.dataset.a,v=t.dataset.v;if(t.tagName==='A')e.preventDefault();
+  S.err='';S.info='';
+  if(a==='sair'){api('POST','/api/equipa/sair').catch(function(){});S.tok='';S.me=null;try{sessionStorage.removeItem('osp_eq')}catch(x){}render();return}
+  if(a==='entrar'){var em=$('#e').value.trim(),pw=$('#p').value;S.busy=true;render();OSP.post('/api/equipa/entrar',{email:em,password:pw}).then(function(r){S.busy=false;S.tok=r.token;try{sessionStorage.setItem('osp_eq',r.token)}catch(x){}me()}).catch(function(x){S.busy=false;fail(x)});return}
+  if(a==='mudar'){if($('#p1').value!==$('#p2').value){S.err='As passwords não são iguais.';render();return}api('POST','/api/equipa/senha',{atual:$('#p0').value,nova:$('#p1').value}).then(function(){S.me.mudarPassword=false;S.info='Password alterada.';render();load()}).catch(fail);return}
+  if(a==='tab'){S.tab=v;S.res=null;render();return}
+  if(a==='est'){S.est=v;load();return}
+  if(a==='voltar'){S.view='list';S.tab=S.tab||'pedidos';load();return}
+  if(a==='procura'){S.q=$('#q').value;api('GET','/api/equipa/procurar?q='+encodeURIComponent(S.q)).then(function(r){S.res=r;render()}).catch(fail);return}
+  if(a==='tk'){api('GET','/api/equipa/pedidos/'+v).then(function(r){S.tk=r;S.view='tk';render()}).catch(fail);return}
+  if(a==='cli'){api('GET','/api/equipa/cliente/'+v).then(function(r){S.prof=r;S.view='cli';render()}).catch(fail);return}
+  if(a==='rest'){api('GET','/api/equipa/restaurante/'+encodeURIComponent(v)).then(function(r){S.prof=r;S.view='rest';render()}).catch(fail);return}
+  if(a==='nova'){var pr=v.split(':');S.nova={tipo:pr[0],id:pr[1],nome:S.prof.cliente?S.prof.cliente.name:S.prof.restaurante.owner||S.prof.restaurante.name};S.view='nova';render();return}
+  if(a==='enviarNova'){var as1=$('#as').value,tx1=$('#tx').value;S.busy=true;render();api('POST','/api/equipa/mensagem',{tipo:S.nova.tipo,id:S.nova.id,assunto:as1,texto:tx1}).then(function(r){S.busy=false;return api('GET','/api/equipa/pedidos/'+r.id)}).then(function(r){S.tk=r;S.view='tk';S.info='Mensagem enviada.';render()}).catch(function(x){S.busy=false;fail(x)});return}
+  var tx=$('#tx')?$('#tx').value:'',id=S.tk&&S.tk.id;
+  function refresh(){return api('GET','/api/equipa/pedidos/'+id).then(function(r){S.tk=r;S.busy=false;render()})}
+  if(a==='resp'){S.busy=true;render();$('#tx')&&0;api('POST','/api/equipa/pedidos/'+id+'/responder',{texto:tx}).then(refresh).then(function(){S.info='Email enviado.';render()}).catch(function(x){S.busy=false;fail(x)});return}
+  if(a==='nota'){api('POST','/api/equipa/pedidos/'+id+'/nota',{texto:tx}).then(refresh).catch(fail);return}
+  if(a==='recebida'){api('POST','/api/equipa/pedidos/'+id+'/recebida',{texto:tx}).then(refresh).catch(fail);return}
+  if(a==='resolver'){api('POST','/api/equipa/pedidos/'+id+'/estado',{estado:v}).then(refresh).catch(fail);return}
+});
+render();if(S.tok)me();
+setInterval(function(){if(S.tok&&S.me&&!S.me.mudarPassword&&S.view==='list'&&S.tab==='pedidos'&&!document.hidden&&document.activeElement===document.body)load()},60000);
+</script>
+</body></html>

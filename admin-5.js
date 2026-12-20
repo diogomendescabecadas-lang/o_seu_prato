@@ -5,6 +5,7 @@ async function loadAll(first){
     APOIO=await OSP.get('/api/admin/apoio',S.key).catch(()=>[]);
     ADSL=await OSP.get('/api/admin/publicidade',S.key).catch(()=>[]);
     ALR=await OSP.get('/api/admin/alertas',S.key).catch(()=>ALR);
+    AGT=await OSP.get('/api/admin/equipa',S.key).catch(()=>[]);
     await loadMenu();
     const [rs,cl,rv,sum,pre]=await Promise.all([OSP.get('/api/admin/restaurantes',S.key),OSP.get('/api/admin/clientes',S.key),OSP.get('/api/admin/reservas',S.key),OSP.get('/api/admin/resumo',S.key),OSP.get('/api/admin/preregistos',S.key)]);
     S.sum=sum;PRE=pre;ACC=await OSP.get('/api/admin/acessos',S.key).catch(()=>[]);
@@ -59,6 +60,15 @@ async function realAction(a,v,t){
       render();return true}
     case 'vbset':{const [id,est]=v.split(':');try{await OSP.post('/api/admin/restaurantes/'+encodeURIComponent(id)+'/banco/estado',{codigo:S.vb.code,estado:est},S.key);toast(est==='validado'?'NIB validado':'NIB recusado');S.vb=null;await loadAll()}catch(e){S.vb.err=e.message;render()}return true}
     case 'alres':run('/api/admin/alertas/'+v+'/resolver',{},'Alerta marcado como visto');return true;
+    case 'agadd':{const n=($('#ag-n').value||'').trim(),e=($('#ag-e').value||'').trim(),c=$('#ag-c').value||'';
+      if(!n||!e||!c){S.agErr='Preencha o nome, o email e o código de segurança.';render();return true}
+      try{const r=await OSP.post('/api/admin/equipa',{nome:n,email:e,codigo:c},S.key);S.agErr='';S.tmpPw={nome:n,pw:r.passwordTemporaria};await loadAll();render()}catch(x){S.agErr=x.message;render()}return true}
+    case 'tmpok':S.tmpPw=null;render();return true;
+    case 'agtoggle':{const [id,on]=v.split(':');run('/api/admin/equipa/'+id+'/estado',{ativo:on==='1'},on==='1'?'Acesso ativado':'Acesso desativado');return true}
+    case 'agreset':S.agr=Number(v);render();return true;
+    case 'agresetno':S.agr=null;render();return true;
+    case 'agresetgo':{const c=($('#ag-rc')||{}).value||'';if(!c){toast('Introduza o código de segurança.');return true}
+      try{const r=await OSP.post('/api/admin/equipa/'+v+'/reset',{codigo:c},S.key);const a=AGT.find(x=>x.id===Number(v));S.tmpPw={nome:a?a.name:'',pw:r.passwordTemporaria};S.agr=null;await loadAll();render()}catch(x){toast(x.message)}return true}
     case 'closekey':S.newKey=null;render();return true;
     case 'approve':{const r=await run('/api/admin/restaurantes/'+v+'/estado',{estado:'ativo'});if(r&&r.restaurantKey){S.newKey={name:R(v).name,key:r.restaurantKey};S.tab='rest';render()}return true}
     case 'reject':run('/api/admin/restaurantes/'+v+'/recusar',{},'Pedido recusado');return true;
@@ -89,7 +99,7 @@ async function realAction(a,v,t){
 function render(){
   if(ON&&!S.key){$('#app').innerHTML=loginView();return}
   if(ON&&S.loading){$('#app').innerHTML='<main><div class="empty">A carregar…</div></main>';return}
-  const body={geral,rest,cli,res,disp,pag,com,menus,apoio,pub,alertas,rel}[S.tab]();
+  const body={geral,rest,cli,res,disp,pag,com,menus,apoio,pub,alertas,equipa,rel}[S.tab]();
   $('#app').innerHTML=header()+alertBanner()+`<main>${body}</main>`;
   const q=$('#q');if(q)q.addEventListener('input',e=>{S.q=e.target.value;const t=S.q.trim().toLowerCase();$('#cl').innerHTML=cliList(CL.filter(c=>!t||(c.name+c.city).toLowerCase().includes(t)))});
 }

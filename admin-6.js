@@ -2,7 +2,7 @@ const R=id=>RS.find(r=>r.id===id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;
   const a=t.dataset.a,v=t.dataset.v;
-  if(ON&&['login','closekey','approve','reject','suspend','reactivate','block','unblock','refund','settle','dispC','dispR','retry','apoioEstado','menuRest','menuPin','menuLock','menuUnlock','menuSave','apoioApagar','logout','vopen','vclose','vgo','vropen','vrclose','vrgo','vbopen','vbclose','vbgo','vbset','login2','login0','setask','alres','setno','adadd','adtoggle','addel'].includes(a)){realAction(a,v,t);return}
+  if(ON&&['login','closekey','approve','reject','suspend','reactivate','block','unblock','refund','settle','dispC','dispR','retry','apoioEstado','menuRest','menuPin','menuLock','menuUnlock','menuSave','apoioApagar','logout','vopen','vclose','vgo','vropen','vrclose','vrgo','vbopen','vbclose','vbgo','vbset','login2','login0','setask','alres','agadd','tmpok','agtoggle','agreset','agresetno','agresetgo','setno','adadd','adtoggle','addel'].includes(a)){realAction(a,v,t);return}
   switch(a){
     case 'tab':S.tab=v;S.ask=null;break;
     case 'go':S.tab=v;S.ask=null;window.scrollTo(0,0);break;

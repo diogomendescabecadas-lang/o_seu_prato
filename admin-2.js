@@ -1,6 +1,6 @@
 const rn=id=>(RS.find(r=>r.id===id)||{name:id}).name;
 const S={key:OSP.store.get('osp_akey'),loading:ON&&!!OSP.store.get('osp_akey'),err:'',newKey:null,sum:null,tab:'geral',q:'',rf:'todos',rsf:'todas',pf:'todos',ask:null,csv:''};
-const tabsDef=()=>[['geral','Visão geral'],['rest','Restaurantes',RS.filter(r=>r.st==='pendente').length],['cli','Clientes'],['res','Reservas'],['disp','Disputas',DISP.length],['pag','Pagamentos',RES.filter(r=>r.ps==='falhado').length],['com','Comissões'],['menus','Menus'],['apoio','Apoio',APOIO.filter(t=>t.status!=='resolvido').length],['alertas','Alertas',ALR.items.filter(a=>!a.resolved).length],['pub','Publicidade'],['rel','Relatórios']];
+const tabsDef=()=>[['geral','Visão geral'],['rest','Restaurantes',RS.filter(r=>r.st==='pendente').length],['cli','Clientes'],['res','Reservas'],['disp','Disputas',DISP.length],['pag','Pagamentos',RES.filter(r=>r.ps==='falhado').length],['com','Comissões'],['menus','Menus'],['apoio','Apoio',APOIO.filter(t=>t.status!=='resolvido').length],['equipa','Equipa de apoio'],['alertas','Alertas',ALR.items.filter(a=>!a.resolved).length],['pub','Publicidade'],['rel','Relatórios']];
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2400)}
 const act=()=>RS.filter(r=>r.st==='ativo'||r.st==='suspenso');
 const gmv=()=>act().reduce((a,r)=>a+r.gmv,0);
