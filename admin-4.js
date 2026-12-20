@@ -16,9 +16,12 @@ function rel(){
 function topMethod(){const m={};RES.forEach(r=>m[r.m]=(m[r.m]||0)+1);const e=Object.entries(m).sort((a,b)=>b[1]-a[1])[0];return e?e[0]:'—'}
 function loginView(){
   return `<header class="top"><span></span><div class="osplogo">${OSPLOGO}</div></header><main style="max-width:420px;margin:60px auto 0"><div class="panel"><h2 class="sec" style="margin-top:0">Administração</h2>
-  <p class="meta">Introduza a chave de administração.</p>
+  ${S.pend?`<p class="meta">Enviámos um código de 6 dígitos para o email da administração. Introduza-o (válido 10 minutos).</p>
+  <input id="ac" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código de 6 dígitos" style="width:100%;min-height:48px;margin:8px 0">
+  ${S.err?`<div class="meta" style="color:var(--danger)">${esc(S.err)}</div>`:''}
+  <div class="acts"><button class="btn" data-a="login2">Confirmar</button><button class="btn" data-a="login0">Voltar</button></div>`:`<p class="meta">Introduza a chave de administração.</p>
   <input id="ak" type="password" autocomplete="off" placeholder="Chave de administração" style="width:100%;min-height:48px;margin:8px 0">
   ${S.err?`<div class="meta" style="color:var(--danger)">${esc(S.err)}</div>`:''}
-  <div class="acts"><button class="btn" data-a="login">Entrar</button></div></div></main>`;
+  <div class="acts"><button class="btn" data-a="login">Entrar</button></div>`}</div></main>`;
 }
 const MET={mbway:'MB WAY',card:'Cartão',ref:'Referência MB'};

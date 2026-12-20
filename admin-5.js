@@ -16,7 +16,7 @@ async function loadAll(first){
     S.loading=false;S.err='';
   }catch(e){
     S.loading=false;
-    if(e.status===401){S.key='';OSP.store.set('osp_akey','');S.err='Chave inválida.'}else if(first)S.err=e.message;else toast(e.message);
+    if(e.status===401){S.key='';OSP.store.set('osp_akey','');S.err='Sessão terminada. Entre outra vez.'}else if(first)S.err=e.message;else toast(e.message);
   }
   const ae=document.activeElement;
   if(first||!(ae&&['INPUT','TEXTAREA','SELECT'].includes(ae.tagName)))render();
@@ -24,7 +24,17 @@ async function loadAll(first){
 async function realAction(a,v,t){
   const run=async(p,b,msg)=>{try{const r=await OSP.post(p,b,S.key);S.ask=null;if(msg)toast(msg);return r}catch(e){toast(e.message)}finally{await loadAll()}};
   switch(a){
-    case 'login':{S.key=($('#ak').value||'').trim();if(!S.key){S.err='Introduza a chave.';render();return true}OSP.store.set('osp_akey',S.key);S.loading=true;S.err='';render();loadAll(true);return true}
+    case 'login':{const k=($('#ak').value||'').trim();if(!k){S.err='Introduza a chave.';render();return true}
+      try{const r=await OSP.post('/api/admin/2fa/pedir',{},k);
+        if(r.doisPassos){S.pend=k;S.err='';render();return true}
+        S.key=k;OSP.store.set('osp_akey',k);S.loading=true;S.err='';render();loadAll(true)}
+      catch(e){S.err=e.status===401?'Chave inválida.':e.message;render()}return true}
+    case 'login2':{const c=($('#ac').value||'').trim();if(!/^\d{6}$/.test(c)){S.err='O código tem 6 dígitos.';render();return true}
+      try{const r=await OSP.post('/api/admin/2fa/validar',{codigo:c},S.pend);S.pend=null;S.key=r.token;OSP.store.set('osp_akey',r.token);S.loading=true;S.err='';render();loadAll(true)}
+      catch(e){S.err=e.message;render()}return true}
+    case 'login0':S.pend=null;S.err='';render();return true;
+    case 'setask':S.st={id:v};render();return true;
+    case 'setno':S.st=null;render();return true;
     case 'vopen':S.vf={id:Number(v),err:'',data:null};render();return true;
     case 'vclose':S.vf=null;render();return true;
     case 'vgo':{const code=($('#dc')||{}).value||'';if(!code){S.vf.err='Introduza o código.';render();return true}
@@ -55,7 +65,8 @@ async function realAction(a,v,t){
     case 'block':run('/api/admin/clientes/'+v+'/bloquear',{bloqueado:true},'Conta bloqueada');return true;
     case 'unblock':run('/api/admin/clientes/'+v+'/bloquear',{bloqueado:false},'Conta desbloqueada');return true;
     case 'refund':run('/api/admin/reservas/'+RES.find(x=>x.c===v).id+'/reembolsar',{},'Reserva cancelada e reembolsada');return true;
-    case 'settle':run('/api/admin/restaurantes/'+v+'/liquidar',{},'Pagamento registado');return true;
+    case 'settle':{const code=($('#sc')||{}).value||'';if(!code){S.st={id:v,err:'Introduza o código de segurança.'};render();return true}
+      try{await OSP.post('/api/admin/restaurantes/'+encodeURIComponent(v)+'/liquidar',{codigo:code},S.key);S.st=null;toast('Pagamento registado');await loadAll()}catch(e){S.st={id:v,err:e.message};render()}return true}
     case 'dispC':run('/api/admin/reservas/'+v+'/disputa',{decisao:'cliente'},'Valor devolvido ao cliente');return true;
     case 'dispR':run('/api/admin/reservas/'+v+'/disputa',{decisao:'restaurante'},'Falta confirmada: valor libertado ao restaurante');return true;
     case 'retry':toast('Ainda não disponível: o prestador de pagamentos real não está ligado');return true;
@@ -69,7 +80,7 @@ async function realAction(a,v,t){
       try{await OSP.post('/api/admin/restaurantes/'+MN.rid+'/pratos/'+v,{name:g('n').value,description:g('d').value,priceCents:OSP.toCents(p)},S.key);
         await OSP.post('/api/admin/restaurantes/'+MN.rid+'/pratos/'+v+'/trancar',{trancado:true},S.key);toast('Guardado e trancado')}catch(e){toast(e.message)}
       await loadAll();return true}
-    case 'logout':S.key='';OSP.store.set('osp_akey','');render();return true;
+    case 'logout':OSP.post('/api/admin/2fa/sair',{},S.key).catch(()=>{});S.key='';OSP.store.set('osp_akey','');render();return true;
   }
   return false;
 }
