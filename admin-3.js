@@ -14,8 +14,9 @@ function rest(){
   const l=RS.filter(r=>S.rf==='todos'||r.st===S.rf);
   return nk+`<div class="chips">${F.map(([k,t])=>`<button class="chip" data-a="rf" data-v="${k}" aria-pressed="${S.rf===k}">${t}</button>`).join('')}</div>
   <div class="grid">${l.map(r=>{const [pl,pc]=rstPill[r.st];return `<div class="panel"><div class="row"><div><h3 style="font-size:18px">${r.name}</h3><div class="meta">${r.cuisine} · ${r.city}</div></div><span class="pill ${pc}">${pl}</span></div>
-  ${r.st==='pendente'?`<div class="meta" style="margin-top:8px">${ON?'Pedido de adesão recebido. Contacto: '+esc(r.contact||'—')+'. Confirme a licença e a morada antes de aprovar.':'Pedido de adesão com documentação enviada. Confirme a licença e a morada antes de aprovar.'}</div>`:`<div class="meta num" style="margin-top:8px">${r.res} reservas · ${eur(r.gmv,0)} · ${r.rating?'★ '+r.rating.toFixed(1):'sem avaliações'}</div>`}
+  ${r.st==='pendente'?`<div class="meta" style="margin-top:8px">${ON?'Pedido de adesão recebido. Contacto: '+esc(r.contact||'—')+'. Veja os dados do registo (código de segurança) e confirme a licença e a morada antes de aprovar.':'Pedido de adesão com documentação enviada. Confirme a licença e a morada antes de aprovar.'}</div>`:`<div class="meta num" style="margin-top:8px">${r.res} reservas · ${eur(r.gmv,0)} · ${r.rating?'★ '+r.rating.toFixed(1):'sem avaliações'}</div>`}
   ${r.why?`<div class="meta" style="margin-top:6px;color:var(--danger)">${r.why}</div>`:''}
+  ${ON?restVault(r):''}
   <div class="acts">${r.st==='pendente'?`<button class="btn ok" data-a="approve" data-v="${r.id}">Aprovar</button>${confirmBtn('rj'+r.id,'Recusar','reject',r.id)}`:
    r.st==='ativo'?`<label class="lbl" style="flex-direction:row;align-items:center;gap:8px">Comissão <input type="number" min="0" max="30" step="0.5" value="${r.rate}" data-rate="${r.id}" aria-label="Comissão de ${esc(r.name)}"> %</label>${confirmBtn('sp'+r.id,'Suspender','suspend',r.id)}`:
    `<button class="btn" data-a="reactivate" data-v="${r.id}">Reativar</button>`}</div></div>`}).join('')}</div>`;
@@ -25,6 +26,16 @@ function cli(){
   const l=CL.filter(c=>!q||(c.name+c.city).toLowerCase().includes(q));
   const pre=ON&&PRE.length?`<h2 class="sec">Pré-registos (${PRE.length})</h2><div class="panel tbl"><table><thead><tr><th>Nome</th><th>Email</th><th>Telemóvel</th><th>Restaurante</th></tr></thead><tbody>${PRE.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.email)}</td><td>${esc(p.telemovel||'')}</td><td>${esc(p.restaurante||'')}</td></tr>`).join('')}</tbody></table></div><h2 class="sec">Contas</h2>`:'';
   return pre+`<label class="search"><input id="q" type="search" placeholder="Procurar cliente ou cidade" value="${esc(S.q)}" autocomplete="off"></label><div id="cl">${cliList(l)}</div>${accessLog()}`;
+}
+const DN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function restVault(r){
+  const v=S.vr&&S.vr.id===r.id?S.vr:null;
+  if(v&&v.data){const d=v.data;return `<div class="panel" style="margin-top:10px;background:var(--bg)"><div class="meta"><b>Dados do restaurante (confidencial)</b></div>
+  <div class="meta">Proprietário: ${esc(d.proprietario)} · ${esc(d.contactoProprietario)}<br>Email do proprietário: ${esc(d.emailProprietario)}<br>Email do restaurante: ${esc(d.email)}<br>Telefone: ${esc(d.telefone)}<br>NIF: ${esc(d.nif)}<br>Licença: ${esc(d.licenca)}<br>Morada: ${esc(d.morada)}, ${esc(d.cidade)}<br>Lugares: ${esc(d.lugares)}<br>Horário: ${esc(d.horario)}<br>Dias de fecho: ${d.diasFecho.length?d.diasFecho.map(x=>DN[x]).join(', '):'nenhum'}<br>Consentimento: ${esc(d.consentimentoEm||'—')}</div>
+  <div class="acts"><button class="btn" data-a="vrclose">Esconder dados</button></div></div>`}
+  if(v)return `<div class="panel" style="margin-top:10px;background:var(--bg)"><label class="lbl">Código de segurança<input id="dr" type="password" autocomplete="off" aria-label="Código de segurança"></label>${v.err?`<div class="meta" style="color:var(--danger)">${esc(v.err)}</div>`:''}
+  <div class="acts"><button class="btn" data-a="vrgo" data-v="${r.id}">Ver dados</button><button class="btn" data-a="vrclose">Cancelar</button></div></div>`;
+  return `<div class="acts"><button class="btn" data-a="vropen" data-v="${r.id}">Ver dados do registo</button></div>`;
 }
 function vaultBox(c){
   const v=S.vf&&S.vf.id===c.id?S.vf:null;
@@ -37,7 +48,7 @@ function vaultBox(c){
 }
 function accessLog(){
   if(!ON||!ACC.length)return '';
-  return `<h2 class="sec">Registo de acessos a dados pessoais</h2><div class="panel tbl"><table><thead><tr><th>Quando</th><th>Ação</th><th>Cliente</th><th>IP</th></tr></thead><tbody>${ACC.map(a=>`<tr><td>${esc(a.at)}</td><td>${a.ok?'Consulta de dados':'<span style="color:var(--danger)">Código errado</span>'}</td><td>${esc(a.name||'—')}</td><td>${esc(a.ip||'')}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<h2 class="sec">Registo de acessos a dados pessoais</h2><div class="panel tbl"><table><thead><tr><th>Quando</th><th>Ação</th><th>Cliente</th><th>IP</th></tr></thead><tbody>${ACC.map(a=>`<tr><td>${esc(a.at)}</td><td>${a.ok?(a.action.startsWith('ver_restaurante:')?'Dados do restaurante':'Consulta de dados'):'<span style="color:var(--danger)">Código errado</span>'}</td><td>${esc(a.name||(a.action.split(':')[1])||'—')}</td><td>${esc(a.ip||'')}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function cliList(l){
   return l.length?`<div class="grid">${l.map(c=>`<div class="panel"><div class="row"><div><h3 style="font-size:17px">${esc(c.name)}</h3><div class="meta">${c.mail} · ${c.city} · desde ${c.since}</div></div><span class="pill ${c.st==='ativo'?'p-ok':'p-bad'}">${c.st==='ativo'?'Ativo':'Bloqueado'}</span></div>

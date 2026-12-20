@@ -29,6 +29,11 @@ async function realAction(a,v,t){
     case 'vgo':{const code=($('#dc')||{}).value||'';if(!code){S.vf.err='Introduza o código.';render();return true}
       try{const d=await OSP.post('/api/admin/clientes/'+v+'/dados',{codigo:code},S.key);S.vf={id:Number(v),err:'',data:d}}catch(e){S.vf={id:Number(v),err:e.message,data:null}}
       render();loadAll();return true}
+    case 'vropen':S.vr={id:v,err:'',data:null};render();return true;
+    case 'vrclose':S.vr=null;render();return true;
+    case 'vrgo':{const code=($('#dr')||{}).value||'';if(!code){S.vr.err='Introduza o código.';render();return true}
+      try{const d=await OSP.post('/api/admin/restaurantes/'+encodeURIComponent(v)+'/dados',{codigo:code},S.key);S.vr={id:v,err:'',data:d}}catch(e){S.vr={id:v,err:e.message,data:null}}
+      render();loadAll();return true}
     case 'closekey':S.newKey=null;render();return true;
     case 'approve':{const r=await run('/api/admin/restaurantes/'+v+'/estado',{estado:'ativo'});if(r&&r.restaurantKey){S.newKey={name:R(v).name,key:r.restaurantKey};S.tab='rest';render()}return true}
     case 'reject':run('/api/admin/restaurantes/'+v+'/recusar',{},'Pedido recusado');return true;

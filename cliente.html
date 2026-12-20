@@ -454,13 +454,17 @@ function estTimes(km){
   return {km,carro:Math.max(2,Math.round(road/sp*60+3)),pe:Math.max(1,Math.round(km*1.25/4.8*60))};
 }
 function hmAdd(min){const n=OSPClock.lis(),t=((n.h*60+n.m+Math.ceil(min))%1440+1440)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+const mapsQ=r=>r.lat!=null&&r.lng!=null?r.lat+','+r.lng:encodeURIComponent([r.addr,r.city].filter(Boolean).join(', ')||r.name);
+const mapsLink=(r,m)=>`https://www.google.com/maps/dir/?api=1&destination=${mapsQ(r)}${m?'&travelmode='+m:''}`;
+const WD=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const closedTxt=r=>(r.closedW||'').split(',').filter(x=>x!=='').map(x=>WD[+x]).join(', ');
 function etaPanel(o,i){
-  const r=rest(o.rid);if(!ON||o.raw!=='confirmada'||!r||r.lat==null||r.lng==null)return '';
-  const e=(S.eta||{})[i],dest=r.lat+','+r.lng,lk=m=>`https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=${m}`;
+  const r=rest(o.rid);if(!ON||o.raw!=='confirmada'||!r||(r.lat==null&&!r.addr))return '';
+  const e=(S.eta||{})[i],lk=m=>mapsLink(r,m);
   const a='class="btn sec" style="text-align:center;text-decoration:none;width:auto;padding-inline:16px" target="_blank" rel="noopener"';
   let h=`<div class="panel" style="margin-top:8px"><h3>Como chegar</h3><div class="acts"><a ${a} href="${lk('driving')}">De carro</a><a ${a} href="${lk('walking')}">A pé</a><a ${a} href="${lk('transit')}">Transportes</a></div>`;
   if(!e){
-    h+=`<div class="acts" style="margin-top:8px"><button class="btn ghost" data-a="eta" data-v="${i}">Quanto tempo demoro a chegar?</button></div><div class="meta">Usa a localização do telemóvel só para calcular. Não é guardada nem enviada ao restaurante.</div>`;
+    h+=r.lat==null?`<div class="meta" style="margin-top:8px">${esc(r.addr||'')}</div>`:`<div class="acts" style="margin-top:8px"><button class="btn ghost" data-a="eta" data-v="${i}">Quanto tempo demoro a chegar?</button></div><div class="meta">Usa a localização do telemóvel só para calcular. Não é guardada nem enviada ao restaurante.</div>`;
   }else{
     const m=e.modo||'carro',mins=e[m],until=Math.round(OSPClock.abs(o.date,o.time)-OSPClock.nowAbs()),diff=until-mins;
     const verdict=diff>=0?`<b>Chega a tempo.</b> Pode sair até às ${hmAdd(diff)} (daqui a ${diff} min).`:`<b>Vai chegar cerca de ${-diff} min depois da hora.</b> Saia já ou avise o restaurante.`;
@@ -497,8 +501,8 @@ function restaurant(){
   }else if(S.tab==='rev'){
     if(!r.n)body=`<div class="empty">Ainda sem avaliações.</div>`;else body=`<div style="margin-top:14px"><div style="display:flex;gap:12px;align-items:baseline"><h2 style="font-size:40px" class="num">${r.rating.toFixed(1)}</h2><span class="star">${stars(r.rating)}</span><span class="meta num">${r.n} avaliações</span></div>`+r.reviews.map(v=>`<div class="rev"><div style="display:flex;justify-content:space-between"><b>${esc(v.u)}</b><span class="meta">${v.d}</span></div><div class="star">${stars(v.r)}</div><p style="margin:4px 0 0">${esc(v.t)}</p></div>`).join('')+`<p class="meta">Só quem concluiu uma refeição pode avaliar.</p></div>`;
   }else{
-    body=`<div class="panel" style="margin-top:14px"><h3>Informação</h3><div class="line"><span>Morada</span><b>${r.addr}</b></div><div class="line"><span>Zona</span><b>${r.city}</b></div><div class="line"><span>Horário</span><b>${r.hours}</b></div><div class="line"><span>Preparação</span><b>A cozinha começa a preparar antes da hora da reserva. Cancelar é grátis até começar; depois ficam retidos 30%</b></div></div>
-    ${r.lat!=null?`<div id="map" class="mapbox small" role="application" aria-label="Localização de ${esc(r.name)}"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" style="text-align:center;text-decoration:none;width:auto;padding-inline:20px" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}" target="_blank" rel="noopener">Como chegar</a>${S.me?'':'<button class="chip" data-a="loc">Mostrar a minha posição</button>'}</div>${distKm(r)!=null?`<p class="meta">A ${fmtKm(distKm(r))} de si, em linha reta.</p>`:''}`:`<p class="meta" style="margin-top:12px">Este restaurante ainda não definiu a localização no mapa.</p>`}`;
+    body=`<div class="panel" style="margin-top:14px"><h3>Informação</h3><div class="line"><span>Morada</span><b>${r.addr?`<a href="${mapsLink(r)}" target="_blank" rel="noopener" style="color:var(--terra)">${esc(r.addr)} ↗</a>`:'—'}</b></div>${r.phone?`<div class="line"><span>Telefone</span><b><a href="tel:${esc(r.phone)}" style="color:var(--terra)">${esc(r.phone)}</a></b></div>`:''}${closedTxt(r)?`<div class="line"><span>Dias de fecho</span><b>${esc(closedTxt(r))}</b></div>`:''}<div class="line"><span>Zona</span><b>${r.city}</b></div><div class="line"><span>Horário</span><b>${r.hours}</b></div><div class="line"><span>Preparação</span><b>A cozinha começa a preparar antes da hora da reserva. Cancelar é grátis até começar; depois ficam retidos 30%</b></div></div>
+    ${r.lat!=null?`<div id="map" class="mapbox small" role="application" aria-label="Localização de ${esc(r.name)}"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn" style="text-align:center;text-decoration:none;width:auto;padding-inline:20px" href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}" target="_blank" rel="noopener">Como chegar</a>${S.me?'':'<button class="chip" data-a="loc">Mostrar a minha posição</button>'}</div>${distKm(r)!=null?`<p class="meta">A ${fmtKm(distKm(r))} de si, em linha reta.</p>`:''}`:(r.addr?`<div style="margin-top:12px"><p class="meta" style="margin:0 0 8px">${esc(r.addr)}, ${esc(r.city)}</p><a class="btn" style="text-align:center;text-decoration:none;width:auto;padding-inline:20px" href="${mapsLink(r)}" target="_blank" rel="noopener">Ver no mapa e como chegar</a></div>`:`<p class="meta" style="margin-top:12px">Este restaurante ainda não definiu a localização no mapa.</p>`)}`;
   }
   return `<button class="back" data-a="go" data-v="home">← Voltar</button>
   <div class="cover" style="${bg(r.hue)};border-radius:22px">${plate(r.hue)}<button class="favb" data-a="fav" data-v="${r.id}" aria-pressed="${fav}" aria-label="Favorito">${ic.heart}</button></div>
@@ -748,7 +752,7 @@ async function loadData(){
       const menu=await OSP.get('/api/restaurantes/'+encodeURIComponent(r.id)+'/menu');
       const cats=buildCats(menu,r.id);
       return {id:r.id,name:r.name,cuisine:r.cuisine,city:r.city,addr:r.address,rating:0,n:0,price:2,dist:'',hue:hueOf(r.id),
-        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,rush:r.rushMin||0,prep:r.prepMin||0,menu:cats,reviews:[]};
+        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,phone:r.phone||'',closedW:r.closedWeekdays||'',rush:r.rushMin||0,prep:r.prepMin||0,menu:cats,reviews:[]};
     }));
     R.length=0;R.push(...full);indexData();
     if(S.token){try{S.user=await OSP.get('/api/eu',S.token);S.points=S.user.points;await loadOrders()}catch(e){if(e.status===401){S.token='';OSP.store.set('osp_token','')}}}
@@ -766,7 +770,7 @@ async function quietReload(){
       const cats=buildCats(menu,r.id);
       const old=R.find(x=>x.id===r.id);
       return {id:r.id,name:r.name,cuisine:r.cuisine,city:r.city,addr:r.address,rating:old?old.rating:0,n:old?old.n:0,price:2,dist:'',hue:hueOf(r.id),
-        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,rush:r.rushMin||0,prep:r.prepMin||0,menu:cats,reviews:old?old.reviews:[]};
+        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,phone:r.phone||'',closedW:r.closedWeekdays||'',rush:r.rushMin||0,prep:r.prepMin||0,menu:cats,reviews:old?old.reviews:[]};
     }));
     if(S.busy||S.loading)return;
     R.length=0;R.push(...full);indexData();if(S.screen==='home'&&S.view==='map')mapRefresh();else render();
