@@ -304,7 +304,7 @@ const S={
  cart:{},crid:null,
  favs:new Set(ON?[]:['mare']),
  take:false,date:0,time:null,party:2,note:'',method:'mbway',prep:'hora',usePts:false,
- points:ON?0:340,loading:ON,err:'',token:OSP.store.get('osp_token'),user:null,slotsList:{},liveRid:null,liveStop:null,liveOk:false,acct:{nome:'',email:'',telemovel:'',ok:false},busy:false,
+ points:ON?0:340,loading:ON,err:'',token:OSP.store.get('osp_token'),user:null,slotsList:{},liveRid:null,liveStop:null,liveOk:false,acct:{nome:'',nif:'',morada:'',email:'',telemovel:'',pw:'',pw2:'',ok:false},am:'login',msg:'',back:'home',busy:false,
  orders:ON?[]:[
   {code:'OSP-7K2QM',rid:'tasca',when:'28 set · 20:00',items:[['t3',2],['t6',2]],total:42,status:'Concluído',rated:false},
   {code:'OSP-3FJ9A',rid:'massa',when:'19 set · 13:00',items:[['a1',1],['a4',1]],total:18,status:'Concluído',rated:true}],
@@ -690,7 +690,7 @@ function me(){
   return `<h1 style="font-size:30px;padding-block:20px 12px">Perfil</h1>
   <div class="two"><div class="loy"><div style="opacity:.9;font-weight:600">Pontos Prato · nível ${lvl}</div><h2 class="num">${S.points}</h2><div class="bar"><i style="width:${pct}%"></i></div><div class="num" style="font-size:14px;opacity:.95">${S.points>=500?'Nível Prata atingido':`Faltam ${next-S.points} pontos para o nível Prata`}</div></div>
   <div><div class="panel"><h3>Como funciona</h3><div class="rw"><span>Cada 1 € gasto</span><b>1 ponto</b></div><div class="rw"><span>100 pontos</span><b>5 € de desconto</b></div><div class="rw"><span>Nível Prata (500 pts)</span><b>Pontos a dobrar ao fim de semana</b></div></div>
-  <div class="panel"><h3>Conta</h3><div class="rw"><span>Nome</span><b>${ON?esc(S.user?S.user.name:'Sem sessão'):'Cliente de exemplo'}</b></div><div class="rw"><span>Reservas feitas</span><b class="num">${S.orders.length}</b></div><div class="rw"><span>Restaurantes favoritos</span><b class="num">${S.favs.size}</b></div></div></div></div>`;
+  <div class="panel"><h3>Conta</h3><div class="rw"><span>Nome</span><b>${ON?esc(S.user?S.user.name:'Sem sessão'):'Cliente de exemplo'}</b></div>${ON&&S.user?`<div class="rw"><span>Email</span><b>${esc(S.user.email)}</b></div>`:''}<div class="rw"><span>Reservas feitas</span><b class="num">${S.orders.length}</b></div><div class="rw"><span>Restaurantes favoritos</span><b class="num">${S.favs.size}</b></div>${ON?(S.token?'<button class="btn ghost" data-a="logout" style="margin-top:12px">Terminar sessão</button>':'<button class="btn" data-a="entrar" style="margin-top:12px">Entrar ou criar conta</button>'):''}</div></div></div>`;
 }
 function reviewModal(){
   if(!S.rv.open)return '';
@@ -699,14 +699,27 @@ function reviewModal(){
 }
 
 function account(){
-  return `<button class="back" data-a="go" data-v="pay">← Pagamento</button><h1 style="font-size:28px;margin-bottom:12px">Criar conta</h1>
-  <div class="panel"><p class="meta" style="margin-top:0">Precisamos de saber quem reserva. Demora um minuto.</p>
-  <label class="lbl" style="display:grid;gap:6px;margin-bottom:12px">Nome<input id="ac-n" type="text" autocomplete="name" value="${esc(S.acct.nome)}"></label>
-  <label class="lbl" style="display:grid;gap:6px;margin-bottom:12px">Email<input id="ac-e" type="email" autocomplete="email" inputmode="email" value="${esc(S.acct.email)}"></label>
-  <label class="lbl" style="display:grid;gap:6px;margin-bottom:12px">Telemóvel (opcional)<input id="ac-t" type="tel" autocomplete="tel" inputmode="tel" value="${esc(S.acct.telemovel)}"></label>
-  <label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><input id="ac-c" type="checkbox" style="width:22px;height:22px;flex-shrink:0" ${S.acct.ok?'checked':''}><span>Aceito que O Seu Prato guarde os meus dados para tratar das minhas reservas.</span></label>
+  const A=S.acct,reg=S.am==='reg';
+  const fld=(id,k,lbl,type,ac,extra='')=>`<label class="lbl" style="display:grid;gap:6px;margin-bottom:12px">${lbl}<input id="ac-${id}" data-ac="${k}" type="${type}" autocomplete="${ac}" ${extra} value="${esc(A[k])}"></label>`;
+  const tabs=`<div class="opts" style="margin-bottom:12px"><button class="opt" data-a="am" data-v="login" aria-pressed="${!reg}">Já tenho conta</button><button class="opt" data-a="am" data-v="reg" aria-pressed="${reg}">Criar conta</button></div>`;
+  const body=reg?`<p class="meta" style="margin-top:0">Precisamos de saber quem reserva. Depois de criar a conta, inicie sessão para reservar.</p>
+  ${fld('n','nome','Nome completo','text','name')}
+  ${fld('c','nif','N.º de contribuinte (NIF)','text','off','inputmode="numeric" maxlength="9" placeholder="9 dígitos"')}
+  ${fld('m','morada','Morada (opcional)','text','street-address','maxlength="200"')}
+  ${fld('e','email','Email','email','email','inputmode="email"')}
+  ${fld('t','telemovel','Telefone','tel','tel','inputmode="tel"')}
+  ${fld('p','pw','Password (mín. 8 caracteres, com letras e números)','password','new-password','maxlength="72"')}
+  ${fld('p2','pw2','Repetir a password','password','new-password','maxlength="72"')}
+  <label style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><input id="ac-ok" type="checkbox" style="width:22px;height:22px;flex-shrink:0" ${A.ok?'checked':''}><span>Aceito que O Seu Prato guarde os meus dados para tratar das minhas reservas e faturas. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></span></label>
   ${S.err?`<div class="note" style="color:var(--danger)">${esc(S.err)}</div>`:''}
-  <button class="btn" data-a="mkacct" ${S.busy?'disabled':''}>Criar conta e continuar</button></div>`;
+  <button class="btn" data-a="mkacct" ${S.busy?'disabled':''}>Criar conta</button>`
+  :`${S.msg?`<div class="note" role="status" style="margin-bottom:12px">${esc(S.msg)}</div>`:''}
+  ${fld('e','email','Email','email','email','inputmode="email"')}
+  ${fld('p','pw','Password','password','current-password','maxlength="72"')}
+  ${S.err?`<div class="note" style="color:var(--danger)">${esc(S.err)}</div>`:''}
+  <button class="btn" data-a="login" ${S.busy?'disabled':''}>Entrar</button>`;
+  return `<button class="back" data-a="go" data-v="${S.back||'home'}">← Voltar</button><h1 style="font-size:28px;margin-bottom:12px">${reg?'Criar conta':'Entrar'}</h1>
+  <div class="panel">${tabs}${body}</div>`;
 }
 function render(){
   if(S.loading){$('#app').innerHTML=header()+`<main><div class="empty">A carregar restaurantes…</div></main>`;return}
@@ -717,8 +730,8 @@ function render(){
   const n=$('#note');if(n)n.addEventListener('input',e=>S.note=e.target.value);
   document.querySelectorAll('input[data-dn]').forEach(el=>el.addEventListener('input',e=>{(S.dn||(S.dn={}))[el.dataset.dn]=e.target.value}));
   for(let i=0;i<9;i++){const el=$('#sp-'+i);if(el)el.addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,9);S.split.phones[i]=e.target.value})}
-  ['n:nome','e:email','t:telemovel'].forEach(p=>{const [k,f]=p.split(':');const el=$('#ac-'+k);if(el)el.addEventListener('input',e=>S.acct[f]=e.target.value)});
-  const c=$('#ac-c');if(c)c.addEventListener('change',e=>S.acct.ok=e.target.checked);
+  document.querySelectorAll('input[data-ac]').forEach(el=>el.addEventListener('input',e=>{let v=e.target.value;if(el.dataset.ac==='nif'){v=v.replace(/\D/g,'').slice(0,9);e.target.value=v}S.acct[el.dataset.ac]=v}));
+  const c=$('#ac-ok');if(c)c.addEventListener('change',e=>S.acct.ok=e.target.checked);
   ['n:nome','m:morada','c:nif'].forEach(p=>{const [k,f]=p.split(':');const el=$('#fa-'+k);if(el)el.addEventListener('input',e=>{S.fa[f]=k==='c'?e.target.value.replace(/\D/g,'').slice(0,9):e.target.value;if(k==='c')e.target.value=S.fa[f]})});
   syncLive();
   mapInit();
@@ -842,6 +855,7 @@ function go(s){S.screen=s;window.scrollTo(0,0);render()}
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-a]');if(!t)return;
+  if(ON&&!S.token&&['add','reserve','takeaway','repeat'].includes(t.dataset.a)){askLogin(S.screen);return}
   if(t.dataset.a==='closeRv'&&e.target!==t&&e.target.closest('[data-stop]'))return;
   const a=t.dataset.a,v=t.dataset.v;
   switch(a){
@@ -879,10 +893,14 @@ document.addEventListener('click',e=>{
     case 'ticket':S.cur=+v||0;go('done');break;
     case 'reload':loadData();break;
     case 'mkacct':mkAcct();return;
+    case 'login':doLogin();return;
+    case 'logout':doLogout();return;
+    case 'am':S.am=v;S.err='';S.msg='';render();return;
+    case 'entrar':askLogin('home');S.msg='';return;
     case 'cancel':S.cc=+v;render();return;
     case 'noCancel':S.cc=null;render();return;
     case 'doCancel':doCancel(+v);return;
-    case 'invoice':{const o=S.orders[+v];S.cur=+v;S.faBack=S.screen==='done'?'done':'orders';S.err='';const c=o.invoice;S.fa={nome:c?c.nome:(ON&&S.user?S.user.name:''),morada:c?c.morada:'',nif:c?c.nif:''};go('fatura');return}
+    case 'invoice':{const o=S.orders[+v];S.cur=+v;S.faBack=S.screen==='done'?'done':'orders';S.err='';const c=o.invoice;S.fa={nome:c?c.nome:(ON&&S.user?S.user.name:''),morada:c?c.morada:(ON&&S.user?S.user.address||'':''),nif:c?c.nif:(ON&&S.user?S.user.nif||'':'')};go('fatura');return}
     case 'invSave':invSave();return;
     case 'invPdf':invDownload(S.orders[+v]);return;
     case 'invOfficial':invOfficial(S.orders[+v]);return;
@@ -911,17 +929,37 @@ document.addEventListener('click',e=>{
 });
 async function mkAcct(){
   S.err='';const a=S.acct;
-  if(!a.nome.trim()||!/^\S+@\S+\.\S+$/.test(a.email.trim())){S.err='Indique o nome e um email válido.';render();return}
+  const nome=a.nome.replace(/\s+/g,' ').trim(),email=a.email.trim().toLowerCase();
+  if(nome.split(' ').filter(w=>w.length>1).length<2){S.err='Indique o nome completo (nome e apelido).';render();return}
+  if(!OSPFatura.nifOk(a.nif)){S.err='O número de contribuinte (NIF) não é válido. Tem 9 dígitos.';render();return}
+  if(!/^\S+@\S+\.\S+$/.test(email)){S.err='Indique um email válido.';render();return}
+  if(!/^(\+|00)?[0-9]{9,15}$/.test(a.telemovel.replace(/[\s.-]/g,''))){S.err='Indique um número de telefone válido.';render();return}
+  if(a.pw.length<8||!/[A-Za-z]/.test(a.pw)||!/[0-9]/.test(a.pw)){S.err='A password tem de ter pelo menos 8 caracteres, com letras e números.';render();return}
+  if(a.pw!==a.pw2){S.err='As duas passwords não são iguais.';render();return}
   if(!a.ok){S.err='Aceite a caixa de consentimento para continuar.';render();return}
   S.busy=true;render();
-  try{const r=await OSP.post('/api/clientes',{nome:a.nome,email:a.email,telemovel:a.telemovel||undefined,consentimento:true});
-    S.token=r.token;OSP.store.set('osp_token',r.token);S.user=await OSP.get('/api/eu',S.token);S.points=S.user.points;S.busy=false;S.err='';
-    go('pay');toast('Conta criada')}
+  try{await OSP.post('/api/clientes',{nome,nif:a.nif,morada:a.morada.trim()||undefined,email,telemovel:a.telemovel,password:a.pw,consentimento:true});
+    S.busy=false;S.err='';S.am='login';S.msg='Conta criada. Inicie sessão para reservar.';a.pw='';a.pw2='';a.email=email;render();window.scrollTo(0,0)}
   catch(e){S.busy=false;S.err=e.message;render()}
 }
+async function doLogin(){
+  S.err='';const a=S.acct,email=a.email.trim().toLowerCase();
+  if(!email||!a.pw){S.err='Indique o email e a password.';render();return}
+  S.busy=true;render();
+  try{const r=await OSP.post('/api/clientes/login',{email,password:a.pw});
+    S.token=r.token;OSP.store.set('osp_token',r.token);a.pw='';a.pw2='';S.msg='';
+    S.user=await OSP.get('/api/eu',S.token);S.points=S.user.points;try{await loadOrders()}catch(e){}
+    S.busy=false;S.err='';toast('Sessão iniciada');go(S.back&&S.back!=='account'?S.back:'home')}
+  catch(e){S.busy=false;S.err=e.message;render()}
+}
+async function doLogout(){
+  try{await OSP.post('/api/sair',{},S.token)}catch(e){}
+  S.token='';OSP.store.set('osp_token','');S.user=null;S.orders=[];S.cart={};S.dn={};S.points=0;S.am='login';S.msg='';toast('Sessão terminada');go('home');
+}
+function askLogin(back){S.back=back||S.screen||'home';S.am='login';S.err='';S.msg='Inicie sessão ou crie uma conta para fazer o pedido.';go('account')}
 async function confirmReal(){
   if(S.busy)return;
-  if(!S.token){S.err='';go('account');return}
+  if(!S.token){askLogin('pay');return}
   const r=rest(S.crid);const ds=dates();
   const lines=Object.entries(S.cart).map(([id,q])=>({dishId:id.split(':').slice(1).join(':'),qty:q,note:((S.dn||{})[id]||'').trim()}));
   S.busy=true;
@@ -934,7 +972,7 @@ async function confirmReal(){
     S.cart={};S.dn={};S.time=null;S.note='';S.prep='hora';S.slotsList={};S.busy=false;S.splitDone=S.pendingSplit;S.pendingSplit=null;S.split={on:false,n:2,phones:[]};go('done');
   }catch(e){
     S.busy=false;
-    if(e.status===401){S.token='';OSP.store.set('osp_token','');go('account');return}
+    if(e.status===401){S.token='';OSP.store.set('osp_token','');askLogin('pay');return}
     toast(e.message);S.slotsList={};S.time=null;go('reserve');
   }
 }
