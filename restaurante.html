@@ -511,6 +511,15 @@ function bankPanel(){
   let h=`<h2 class="sec">Dados bancários</h2><div class="panel"><div class="row"><div><div class="meta">O valor das refeições (sem a comissão) é transferido para este NIB.</div><b>${st.last4?'NIB terminado em ••••'+esc(st.last4):'Ainda sem NIB'}</b></div><span class="pill ${cls}">${lbl}</span></div>`;
   if(st.status==='por_validar')h+=`<div class="meta" style="margin-top:8px">A administração está a validar o NIB e o comprovativo. Só depois da validação recebe transferências.</div>`;
   if(st.status==='recusado')h+=`<div class="meta" style="margin-top:8px;color:var(--danger)">Os dados foram recusados. Corrija o NIB e junte um comprovativo válido.</div>`;
+  if(!st.hasPassword){
+    h+=`<div class="meta" style="margin-top:10px">Ainda não indicou os dados bancários. Preencha para poder receber as transferências.</div>
+    <label class="lbl">Titular da conta<input id="bk-t" maxlength="100"></label>
+    <label class="lbl">NIB ou IBAN<input id="bk-n" maxlength="34" autocomplete="off"></label>
+    <label class="lbl">Comprovativo bancário (PDF, JPG ou PNG, até 1,4 MB)<input id="bk-f" type="file" accept="application/pdf,image/jpeg,image/png"></label>
+    <label class="lbl">Escolha a password bancária (8+ caracteres, letras e números; só o restaurante a conhece)<input id="bk-np" type="password" autocomplete="new-password" maxlength="72"></label>
+    ${B.err?`<div class="alert">${esc(B.err)}</div>`:''}<div class="acts"><button class="btn ok" data-a="bkfirst">Guardar dados bancários</button></div></div>`;
+    return h;
+  }
   if(!B.data){
     h+=`<label class="lbl" style="margin-top:10px">Password bancária<input id="bk-p" type="password" autocomplete="current-password" maxlength="72"></label>${B.err?`<div class="alert">${esc(B.err)}</div>`:''}<div class="acts"><button class="btn" data-a="bkopen">Ver ou alterar dados bancários</button></div>`;
   }else{
@@ -652,6 +661,9 @@ document.addEventListener('click',e=>{
     case 'tab':S.tab=v;S.bk=null;if(ON&&v==='fin'){api('GET','/api/restaurante/banco/estado').then(x=>{S.bks=x;render()}).catch(()=>{});api('GET','/api/restaurante/financas').then(f=>{S.fin=f;render()}).catch(e=>toast(e.message))}break;
     case 'bkopen':{const pw=($('#bk-p')||{}).value||'';if(!pw){S.bk={err:'Introduza a password bancária.'};render();return true}
       (async()=>{try{const d=await api('POST','/api/restaurante/banco',{passwordBanco:pw});S.bk={data:d,pw,err:''}}catch(e){S.bk={err:e.message}}render()})();return true}
+    case 'bkfirst':{const t1=($('#bk-t').value||'').trim(),n=($('#bk-n').value||'').trim(),np=$('#bk-np').value||'';
+      if(!t1||!n||!np){S.bk={err:'Preencha o titular, o NIB e a password bancária.'};render();return true}if(!S.bkfile){S.bk={err:'Junte o comprovativo bancário.'};render();return true}
+      (async()=>{try{await api('POST','/api/restaurante/banco/atualizar',{titularConta:t1,nib:n,comprovativo:S.bkfile,novaPasswordBanco:np});S.bk=null;S.bkfile='';S.bks=await api('GET','/api/restaurante/banco/estado');toast('Dados enviados. Ficam por validar.')}catch(e){S.bk={err:e.message}}render()})();return true}
     case 'bkclose':S.bk=null;S.bkfile='';render();return true;
     case 'bkproof':(async()=>{try{const r=await api('POST','/api/restaurante/banco/comprovativo',{passwordBanco:S.bk.pw});S.bk.proofUrl=r.dataUrl;S.bk.err=''}catch(e){S.bk.err=e.message}render()})();return true;
     case 'bksave':{const t=($('#bk-t').value||'').trim(),n=($('#bk-n').value||'').trim(),np=($('#bk-np').value||'');
