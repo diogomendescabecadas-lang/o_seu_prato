@@ -1,0 +1,20 @@
+<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Gerar chaves de avisos</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:20px;background:#fbf6ee;color:#2b2118}code,textarea{width:100%;box-sizing:border-box;font:13px monospace;word-break:break-all}textarea{padding:8px;border:1px solid #c9b8a0;border-radius:8px}button{padding:12px 18px;border:0;border-radius:10px;background:#b4532a;color:#fff;font:600 16px system-ui;cursor:pointer}.w{background:#fff3cd;padding:10px;border-radius:8px}</style></head><body>
+<h1>Chaves dos avisos</h1>
+<p class="w"><b>Atenção:</b> esta página gera as chaves <u>só no seu computador</u>. Não envia nada para lado nenhum. A chave <b>privada</b> é secreta: cole-a só no Render e não a mostre a ninguém.</p>
+<button id="g">Gerar chaves</button>
+<div id="o" hidden>
+<p><b>1.</b> No Render, em Environment, crie a variável <code>VAPID_PUBLIC</code> com este valor:</p><textarea id="pub" rows="2" readonly></textarea>
+<p><b>2.</b> Crie a variável <code>VAPID_PRIVATE</code> com este valor (secreto):</p><textarea id="pri" rows="2" readonly></textarea>
+<p><b>3.</b> Guarde (Save, rebuild and deploy). Depois feche esta página.</p></div>
+<script>
+const b=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+document.getElementById('g').onclick=async()=>{
+  const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign']);
+  const j=await crypto.subtle.exportKey('jwk',k.privateKey);
+  const dec=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const pub=new Uint8Array(65);pub[0]=4;pub.set(dec(j.x),1);pub.set(dec(j.y),33);
+  document.getElementById('pub').value=b(pub);document.getElementById('pri').value=j.d;document.getElementById('o').hidden=false;
+};
+</script></body></html>

@@ -699,6 +699,7 @@ function me(){
   return `<h1 style="font-size:30px;padding-block:20px 12px">Perfil</h1>
   <div class="two"><div class="loy"><div style="opacity:.9;font-weight:600">Pontos Prato · nível ${lvl}</div><h2 class="num">${S.points}</h2><div class="bar"><i style="width:${pct}%"></i></div><div class="num" style="font-size:14px;opacity:.95">${S.points>=500?'Nível Prata atingido':`Faltam ${next-S.points} pontos para o nível Prata`}</div></div>
   <div><div class="panel"><h3>Como funciona</h3><div class="rw"><span>Cada 1 € gasto</span><b>1 ponto</b></div><div class="rw"><span>100 pontos</span><b>5 € de desconto</b></div><div class="rw"><span>Nível Prata (500 pts)</span><b>Pontos a dobrar ao fim de semana</b></div></div>
+  ${ON&&S.token?'<div class="panel" id="sinopanel" data-kind="cliente"></div>':''}
   <div class="panel"><h3>Conta</h3><div class="rw"><span>Nome</span><b>${ON?esc(S.user?S.user.name:'Sem sessão'):'Cliente de exemplo'}</b></div>${ON&&S.user?`<div class="rw"><span>Email</span><b>${esc(S.user.email)}</b></div>`:''}<div class="rw"><span>Reservas feitas</span><b class="num">${S.orders.length}</b></div><div class="rw"><span>Restaurantes favoritos</span><b class="num">${S.favs.size}</b></div>${ON?(S.token?'<button class="btn ghost" data-a="logout" style="margin-top:12px">Terminar sessão</button>':'<button class="btn" data-a="entrar" style="margin-top:12px">Entrar ou criar conta</button>'):''}</div></div></div>`;
 }
 function reviewModal(){
@@ -880,6 +881,7 @@ function kitLine(o){
   return '<div class="meta" style="margin-top:8px;font-weight:600;color:'+c+'">'+t+'</div>';
 }
 /* avisos sonoros: aceite (1 ting) · pronto e servido (sino de cozinha) */
+OSPSino.auth=()=>S.token;
 var kitPrev=null;
 function kitCheck(){
   var act=(S.orders||[]).filter(o=>['confirmada','chegou','sentada'].includes(o.raw));
