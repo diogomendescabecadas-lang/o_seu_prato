@@ -153,6 +153,7 @@ textarea{width:100%;resize:vertical;min-height:64px}
 <script src="api.js"></script>
 <script src="relogio.js"></script>
 <script src="fatura.js"></script>
+<script src="sino.js"></script>
 <script>
 const eur=n=>n.toLocaleString('pt-PT',{style:'currency',currency:'EUR'});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -204,7 +205,7 @@ const active=r=>!['cancelada','naoveio'].includes(r.st);
 const TODAY=()=>OSP.isoDate(new Date());
 const ALLR=()=>ON?S.ALL:S.R;
 const dLabel=iso=>iso===TODAY()?'Hoje':iso.slice(8)+'/'+iso.slice(5,7);
-const isNew=r=>r.seen===false&&r.st==='confirmada';
+const isNew=r=>(ON?r.accepted===false:r.seen===false)&&['confirmada','chegou','sentada'].includes(r.st);
 const newList=()=>ALLR().filter(isNew);
 const isTake=r=>r.tipo==='takeaway';
 const mesaTxt=r=>isTake(r)?'Take away':r.table?`Mesa ${r.table}`:'Mesa por atribuir';
@@ -262,7 +263,7 @@ function resCard(r,compact){
   <div class="nm">${isNew(r)?'<span class="pill p-bad">Nova</span>':''}<b>${esc(r.name)}</b><span class="pill ${c}">${l}</span>${ordTag}${isTake(r)?'<span class="pill p-bad">Take away</span>':r.table?`<span class="pill p-done">${r.st==='confirmada'?'Mesa '+r.table+' reservada':'Mesa '+r.table}</span>`:''}</div>
   <div class="items">${isTake(r)?'<b>Take away:</b> recolha às '+r.time+' · sem mesa':'<b>Mesa reservada:</b> '+(r.table||'por atribuir')+' · '+r.party+' '+(r.party>1?'pessoas':'pessoa')+' · '+r.time}</div>
   <div class="items"><b>Pedido:</b> ${itemsTxt(r)}</div>${hasDn(r)?`<div class="alert" style="margin-top:6px"><b>Comentários:</b> ${esc(dnTxt(r))}</div>`:''}
-  ${isNew(r)?`<div class="acts"><button class="btn sec" data-a="seen" data-v="${r.code}">Marcar como vista</button></div>`:''}<div class="meta num">${r.code} · pago ${eur(r.paid)}</div>
+  ${isNew(r)?`<div class="acts"><button class="btn sec" data-a="seen" data-v="${r.code}">🔔 Pedido aceite</button></div>`:''}<div class="meta num">${r.code} · pago ${eur(r.paid)}</div>
   ${r.note?`<div class="alert">${esc(r.note)}</div>`:''}
   ${isLate(r)?`<div class="late">Atrasada ${S.now-tm(r.time)} min. ${isTake(r)?'Pode contactar o cliente ou marcar que não veio.':'Pode contactar o cliente ou libertar a mesa.'}</div>`:''}
   ${r.held?`<div class="meta">Pagamento retido até o cliente confirmar o serviço (no máximo mais ${r.heldH} h).</div>`:''}${r.disp==='aberta'?'<div class="meta">Em análise pela administração: pagamento retido até haver decisão.</div>':''}
@@ -275,7 +276,7 @@ function resCard(r,compact){
 
 function newBox(){
   const l=newList();if(!l.length)return '';
-  return `<div class="panel" style="border-color:var(--terra)"><h2 class="sec" style="margin-top:0">${l.length} ${l.length>1?'novas reservas':'nova reserva'}</h2>${l.map(r=>`<div class="line" style="align-items:center;gap:10px"><div style="min-width:0"><b class="num">${r.date&&r.date!==TODAY()?dLabel(r.date)+' · ':''}${r.time}</b> · ${esc(r.name)}<div class="meta">${isTake(r)?'Take away · recolha às '+r.time:mesaTxt(r)+' · '+r.party+' '+(r.party>1?'pessoas':'pessoa')}</div><div class="meta">Pedido: ${itemsTxt(r)}</div>${r.note?`<div class="alert">${esc(r.note)}</div>`:''}</div><button class="btn sec" data-a="seen" data-v="${r.code}">Vista</button></div>`).join('')}</div>`;
+  return `<div class="panel" style="border-color:var(--terra)"><h2 class="sec" style="margin-top:0">${l.length} ${l.length>1?'novos pedidos por aceitar':'novo pedido por aceitar'}</h2><div class="meta" style="margin:-4px 0 8px">O sino toca de 2 em 2 minutos até carregar em «Pedido aceite».</div>${l.map(r=>`<div class="line" style="align-items:center;gap:10px"><div style="min-width:0"><b class="num">${r.date&&r.date!==TODAY()?dLabel(r.date)+' · ':''}${r.time}</b> · ${esc(r.name)}<div class="meta">${isTake(r)?'Take away · recolha às '+r.time:mesaTxt(r)+' · '+r.party+' '+(r.party>1?'pessoas':'pessoa')}</div><div class="meta">Pedido: ${itemsTxt(r)}</div>${r.note?`<div class="alert">${esc(r.note)}</div>`:''}</div><button class="btn ok" data-a="seen" data-v="${r.code}" style="padding:14px 18px;font-weight:700">🔔 Pedido aceite</button></div>`).join('')}</div>`;
 }
 function clockPanel(){
   if(!ON)OSPClock.sim={date:TODAY(),min:S.now};
@@ -583,7 +584,7 @@ async function loadAll(first){
     S.stk=await api('GET','/api/restaurante/stock?dias=7').catch(()=>null);
     MENU.forEach(d=>{if(!DISH[d.id])DISH[d.id]=[d.name,d.price]});
     S.ALL=bk.map(b=>({id:b.id,code:b.code,date:b.date,time:b.time,name:b.customerName||'Cliente',tipo:b.tipo||'mesa',party:b.party,items:b.lines.map(l=>[l.dishId,l.qty]),
-      st:ST[b.status]||b.status,ord:OD[b.kitchen]||'novo',table:(['cancelada','nao_veio'].includes(b.status)?null:b.table),seen:b.seen,eta:b.eta||null,note:b.note||'',paid:b.totalCents/100,dn:Object.fromEntries(b.lines.filter(l=>l.note).map(l=>[l.dishId,l.note])),prepMin:Math.max(...b.lines.map(l=>l.prepMin||20)),arr:b.prepMode==='chegada',claim:b.arrivedClaim?b.arrivedClaim.slice(11):'',held:!!b.payHeld,heldH:Math.max(1,Math.round((b.reviewLeftMin||0)/60)),disp:b.dispute||'',inv:b.invoice||null,lines:b.lines.map(l=>({nome:l.name||l.dishId,qtd:l.qty,precoCents:l.unitCents}))}));
+      st:ST[b.status]||b.status,ord:OD[b.kitchen]||'novo',table:(['cancelada','nao_veio'].includes(b.status)?null:b.table),seen:b.seen,accepted:b.accepted,eta:b.eta||null,note:b.note||'',paid:b.totalCents/100,dn:Object.fromEntries(b.lines.filter(l=>l.note).map(l=>[l.dishId,l.note])),prepMin:Math.max(...b.lines.map(l=>l.prepMin||20)),arr:b.prepMode==='chegada',claim:b.arrivedClaim?b.arrivedClaim.slice(11):'',held:!!b.payHeld,heldH:Math.max(1,Math.round((b.reviewLeftMin||0)/60)),disp:b.dispute||'',inv:b.invoice||null,lines:b.lines.map(l=>({nome:l.name||l.dishId,qtd:l.qty,precoCents:l.unitCents}))}));
     S.R=S.ALL.filter(r=>r.date===today);
     if(S.tab==='fin')S.fin=await api('GET','/api/restaurante/financas');
     const fresh=newList().filter(r=>!S.announced.has(r.code));
@@ -592,7 +593,7 @@ async function loadAll(first){
       const r=fresh[0];
       toast(S.firstLoad?fresh.length+(fresh.length>1?' reservas novas por ver':' reserva nova por ver'):'Nova reserva: '+(r.date!==TODAY()?dLabel(r.date)+' ':'')+r.time+' · '+(isTake(r)?'take away':r.party+' pess. · '+(r.table?'mesa '+r.table:'mesa por atribuir'))+' · '+r.items.reduce((a,i)=>a+i[1],0)+' pratos');
     }
-    S.firstLoad=false;
+    S.firstLoad=false;sinoTick();
     document.title=(newList().length?'('+newList().length+') ':'')+'Restaurante · O Seu Prato';
     S.loading=false;S.err='';startLive();
   }catch(e){
@@ -632,7 +633,7 @@ function realAction(a,v){
       const name=$('#nd-name').value.trim();const price=parseFloat($('#nd-price').value);
       if(!name||!(price>=0)){toast('Indique o nome e o preço');return true}
       {const pin=pinVal();if(!pin)return true;go('/api/restaurante/pratos',{name,category:$('#nd-cat').value,priceCents:OSP.toCents(price),stock:Math.max(0,parseInt($('#nd-stock').value)||0),pin},'Prato adicionado ao menu');return true}}
-    case 'seen':go('/api/restaurante/reservas/'+bk(v).id+'/visto',{});return true;
+    case 'seen':go('/api/restaurante/reservas/'+bk(v).id+'/aceitar',{},'Pedido aceite. O cliente foi avisado.');return true;
     case 'invPdf':{const r=bk(v);if(!r||!r.inv)return true;OSPFatura.save(OSPFatura.pdf({restaurante:(S.info&&S.info.name)||'Restaurante',codigo:r.code,quando:r.date.slice(8)+'/'+r.date.slice(5,7)+' · '+r.time,tipo:r.tipo,linhas:r.lines||[],totalCents:Math.round(r.paid*100),cliente:r.inv,pedidaEm:r.inv.pedidaEm||''}),'pedido-fatura-'+r.code+'.pdf');return true}
     case 'tonline':{const t=TABLES.find(x=>x.id===v);
       (async()=>{try{const r=await api('POST','/api/restaurante/mesas/'+encodeURIComponent(v)+'/online',{aberta:!t.online});
@@ -681,7 +682,7 @@ document.addEventListener('click',e=>{
     case 'finish':{const r=find(v);r.st='concluida';r.ord='servido';toast('Mesa libertada');break}
     case 'start':{const r=find(v);r.ord='preparar';
       r.items.forEach(([id,q])=>{const d=MENU.find(m=>m.id===id);if(d){d.stock=Math.max(0,d.stock-q);if(d.stock===0&&d.on){d.on=false;toast(d.name+' esgotado: removido da venda')}}});break}
-    case 'seen':find(v).seen=true;break;
+    case 'seen':find(v).seen=true;find(v).accepted=true;break;
     case 'tonline':{const t=TABLES.find(x=>x.id===v);t.online=!t.online;toast(t.online?'Mesa '+v+' aberta a reservas online':'Mesa '+v+' fechada a reservas online');break}
     case 'day':S.closed.has(v)?S.closed.delete(v):S.closed.add(v);toast(S.closed.has(v)?'Dia fechado a reservas':'Dia aberto a reservas');break;
     case 'rday':S.day=v;break;
@@ -716,6 +717,17 @@ document.addEventListener('change',e=>{
   if(ON){if(v>=0)api('POST','/api/restaurante/pratos/'+id,{priceCents:OSP.toCents(v)}).then(()=>{toast('Preço de '+d.name+' atualizado para '+eur(v));loadAll()}).catch(x=>toast(x.message));else e.target.value=d.price;return}
   if(v>=0){d.price=v;toast('Preço de '+d.name+' atualizado para '+eur(v))}else e.target.value=d.price;
 });
+/* Sino de cozinha: toca logo que chega um pedido novo e repete de 2 em 2 minutos até ser aceite */
+var lastRing=0,sinoSeen=new Set();
+function sinoTick(){
+  if(!S.key&&ON){OSPSino.chip(false);return}
+  OSPSino.chip(true);
+  const p=newList();
+  if(!p.length){lastRing=0;return}
+  const fresh=p.some(r=>!sinoSeen.has(r.code));p.forEach(r=>sinoSeen.add(r.code));
+  if((fresh||Date.now()-lastRing>=120000)&&OSPSino.ring())lastRing=Date.now();
+}
+setInterval(sinoTick,5000);OSPSino.onState(()=>{try{sinoTick()}catch(e){}});
 if(ON){if(S.key)loadAll(true);else render();setInterval(()=>{if(S.key&&!S.loading&&S.live!=='ligado')loadAll()},10000);setInterval(()=>{if(S.key&&!S.loading)loadAll()},60000)}else render();
 </script>
 
