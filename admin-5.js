@@ -6,6 +6,7 @@ async function loadAll(first){
     ADSL=await OSP.get('/api/admin/publicidade',S.key).catch(()=>[]);
     ALR=await OSP.get('/api/admin/alertas',S.key).catch(()=>ALR);
     AGT=await OSP.get('/api/admin/equipa',S.key).catch(()=>[]);
+    RGL=await OSP.get('/api/admin/regras',S.key).catch(()=>RGL);
     await loadMenu();
     const [rs,cl,rv,sum,pre]=await Promise.all([OSP.get('/api/admin/restaurantes',S.key),OSP.get('/api/admin/clientes',S.key),OSP.get('/api/admin/reservas',S.key),OSP.get('/api/admin/resumo',S.key),OSP.get('/api/admin/preregistos',S.key)]);
     S.sum=sum;PRE=pre;ACC=await OSP.get('/api/admin/acessos',S.key).catch(()=>[]);
@@ -63,6 +64,8 @@ async function realAction(a,v,t){
     case 'agadd':{const n=($('#ag-n').value||'').trim(),e=($('#ag-e').value||'').trim(),c=$('#ag-c').value||'';
       if(!n||!e||!c){S.agErr='Preencha o nome, o email e o código de segurança.';render();return true}
       try{const r=await OSP.post('/api/admin/equipa',{nome:n,email:e,codigo:c},S.key);S.agErr='';S.tmpPw={nome:n,pw:r.passwordTemporaria};await loadAll();render()}catch(x){S.agErr=x.message;render()}return true}
+    case 'rgsave':{const e=$('#rg-v').value,c=($('#rg-c').value||'');if(!c){toast('Introduza o código de segurança.');return true}
+      try{await OSP.post('/api/admin/regras',{limiteApoioEuros:Number(e),codigo:c},S.key);toast('Limite guardado');await loadAll();render()}catch(x){toast(x.message)}return true}
     case 'tmpok':S.tmpPw=null;render();return true;
     case 'agtoggle':{const [id,on]=v.split(':');run('/api/admin/equipa/'+id+'/estado',{ativo:on==='1'},on==='1'?'Acesso ativado':'Acesso desativado');return true}
     case 'agperfil':S.agp=Number(v);render();return true;

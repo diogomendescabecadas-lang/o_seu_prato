@@ -81,7 +81,7 @@ var ACAO={
  disputa_cliente:['Dar razão ao cliente (litígio)','Devolve ao cliente o valor retido. Reverte a comissão e o acerto do restaurante.'],
  disputa_restaurante:['Dar razão ao restaurante (litígio)','Mantém a decisão do restaurante e o valor retido.'],
  reembolso_total:['Reembolsar o cliente na totalidade','Devolve 100% do valor ao cliente. Use quando o cliente tem razão (ex.: restaurante fechado ou falhou).'],
- aplicar_falta:['Registar falta do cliente (30%)','O cliente não apareceu nem cancelou: o restaurante fica com 30% (mínimo da taxa de reserva) e o resto volta ao cliente.'],
+ aplicar_falta:['Registar falta do cliente','O cliente não apareceu nem cancelou: o restaurante fica com a percentagem prevista nas condições (30%) e o resto volta ao cliente.'],
  libertar_retencao:['Libertar o valor retido ao restaurante','Dá a revisão por concluída: o valor passa já para o restaurante.']};
 function casoV(){
   var c=S.caso;if(!c)return '';var r=c.reserva,p=c.pagamento;

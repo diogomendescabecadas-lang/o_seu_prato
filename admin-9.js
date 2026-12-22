@@ -50,18 +50,22 @@ function alertas(){
 }
 
 /* Separador Equipa de apoio: contas para quem responde a clientes e restaurantes, sem acesso à administração */
-let AGT=[];
+let AGT=[];let RGL={limiteApoioCents:20000};
 function equipa(){
   if(!ON)return '<div class="empty">A equipa de apoio fica disponível quando o serviço estiver ligado.</div>';
   const tmp=S.tmpPw?`<div class="panel" style="border-color:var(--terra)"><h3>Password temporária de ${esc(S.tmpPw.nome)}</h3><div class="num" style="font-size:22px;user-select:all;margin:8px 0">${esc(S.tmpPw.pw)}</div><div class="meta">Mostrada só agora. Entregue-a em mão ou por um canal seguro. A pessoa tem de a trocar no primeiro acesso.</div><div class="acts"><button class="btn" data-a="tmpok">Já a copiei</button></div></div>`:'';
   return `<p class="meta" style="margin-top:0">A equipa de apoio entra em <b>oseuprato.pt/equipa.html</b>, separada da administração. Vê pedidos, o histórico de reservas de clientes e restaurantes e responde por email. <b>Não vê</b> NIF, moradas de clientes, dados bancários nem valores a pagar a restaurantes, e não consegue bloquear contas. Só quem tiver o poder de decisão resolve litígios, reembolsa clientes ou regista faltas (30%), e apenas em reservas até 200 €, com motivo obrigatório e registo.</p>${tmp}
+  <div class="panel"><h3>Limite de decisão da equipa</h3><div class="meta">Valor máximo por reserva que a equipa de apoio pode decidir (reembolsos, faltas, retenções). Acima disto só a administração. Atual: <b>${(RGL.limiteApoioCents/100).toFixed(0)} €</b> (permitido: 10 a 2000 €). A regra da falta do cliente (30%) é fixa, porque consta das condições de utilização.</div>
+  <label class="lbl">Novo limite (€)<input id="rg-v" type="number" min="10" max="2000" step="10" value="${(RGL.limiteApoioCents/100).toFixed(0)}"></label>
+  <label class="lbl">Código de segurança<input id="rg-c" type="password" autocomplete="off"></label>
+  <div class="acts"><button class="btn ok" data-a="rgsave">Guardar limite</button></div></div>
   <div class="panel"><h3>Novo membro da equipa</h3>
   <label class="lbl">Nome<input id="ag-n" maxlength="80"></label><label class="lbl">Email<input id="ag-e" type="email" maxlength="150"></label>
   <label class="lbl">Código de segurança<input id="ag-c" type="password" autocomplete="off"></label>
   <div class="meta" id="ag-m" style="color:var(--danger)">${esc(S.agErr||'')}</div>
   <div class="acts"><button class="btn ok" data-a="agadd">Criar acesso</button></div></div>
   <h2 class="sec">Equipa (${AGT.length})</h2>${AGT.length?`<div class="grid">${AGT.map(a=>`<div class="panel"><div class="row"><div style="min-width:0"><h3 style="font-size:17px">${esc(a.name)}</h3><div class="meta">${esc(a.email)}<br>Último acesso: ${esc(a.lastLogin||'nunca')}${a.mustChange?' · ainda não mudou a password':''}</div></div><span class="pill ${a.active?'p-ok':'p-bad'}">${a.active?'Ativo':'Desativado'}</span></div>
-  <div class="meta" style="margin-top:6px">${a.role==='resolucao'?'<b>Pode decidir litígios, reembolsos e faltas</b> (até 200 € por reserva)':'Só responde e consulta; não decide dinheiro'}</div>
+  <div class="meta" style="margin-top:6px">${a.role==='resolucao'?'<b>Pode decidir litígios, reembolsos e faltas</b> (até ${(RGL.limiteApoioCents/100).toFixed(0)} € por reserva)':'Só responde e consulta; não decide dinheiro'}</div>
   <div class="acts"><button class="btn" data-a="agperfil" data-v="${a.id}">${a.role==='resolucao'?'Retirar poder de decisão':'Dar poder de decisão'}</button><button class="btn" data-a="agtoggle" data-v="${a.id}:${a.active?0:1}">${a.active?'Desativar':'Ativar'}</button><button class="btn" data-a="agreset" data-v="${a.id}">Nova password temporária</button></div>
   ${S.agp===a.id?`<label class="lbl" style="margin-top:8px">Código de segurança<input id="ag-pc" type="password" autocomplete="off"></label><div class="acts"><button class="btn ok" data-a="agperfilgo" data-v="${a.id}:${a.role==='resolucao'?0:1}">Confirmar</button><button class="btn" data-a="agperfilno">Cancelar</button></div>`:''}
   ${S.agr===a.id?`<label class="lbl" style="margin-top:8px">Código de segurança<input id="ag-rc" type="password" autocomplete="off"></label><div class="acts"><button class="btn ok" data-a="agresetgo" data-v="${a.id}">Confirmar</button><button class="btn" data-a="agresetno">Cancelar</button></div>`:''}</div>`).join('')}</div>`:'<div class="empty">Ainda não há ninguém na equipa.</div>'}`;
