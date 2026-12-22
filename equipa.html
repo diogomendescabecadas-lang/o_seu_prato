@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <script>
 var $=function(s){return document.querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var S={tok:'',me:null,tab:'pedidos',est:'aberto',list:[],tk:null,prof:null,res:null,err:'',info:'',q:'',view:'list',busy:false};
+var S={tok:'',me:null,tab:'pedidos',est:'aberto',list:[],tk:null,prof:null,res:null,err:'',info:'',q:'',view:'list',busy:false,caso:null,acao:'',conf:false,prevView:null};
 try{S.tok=sessionStorage.getItem('osp_eq')||''}catch(e){}
 var eur=function(c){return (c/100).toFixed(2).replace('.',',')+' €'};
 var ST={confirmada:'Confirmada',pendente_pagamento:'Por pagar',chegou:'Chegou',sentada:'Sentada',concluida:'Concluída',cancelada:'Cancelada',nao_veio:'Não veio',expirada:'Expirada'};
@@ -48,7 +48,7 @@ function render(){
   var h='';
   if(!S.tok||!S.me)h=loginV();
   else if(S.me.mudarPassword)h=passV();
-  else h=S.view==='tk'?tkV():S.view==='cli'?cliV():S.view==='rest'?restV():S.view==='nova'?novaV():mainV();
+  else h=S.view==='caso'?casoV():S.view==='tk'?tkV():S.view==='cli'?cliV():S.view==='rest'?restV():S.view==='nova'?novaV():mainV();
   $('#app').innerHTML=h;
 }
 function loginV(){return '<div class="panel" style="max-width:420px;margin:40px auto"><h2>Entrar</h2><p class="meta">Área da equipa de apoio.</p><label>Email<input id="e" type="email" autocomplete="username"></label><label>Password<input id="p" type="password" autocomplete="current-password"></label>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<button data-a="entrar" '+(S.busy?'disabled':'')+'>Entrar</button></div>'}
@@ -58,8 +58,8 @@ function mainV(){
   if(S.info)t+='<div class="ok">'+esc(S.info)+'</div>';
   if(S.err)t+='<div class="err">'+esc(S.err)+'</div>';
   if(S.tab==='procurar'){
-    t+='<div class="panel"><label>Nome, email ou telefone<input id="q" value="'+esc(S.q)+'" placeholder="Pelo menos 3 letras"></label><button data-a="procura">Procurar</button></div>';
-    if(S.res){t+='<h2>Clientes</h2>'+(S.res.clientes.length?S.res.clientes.map(function(c){return '<div class="panel item" data-a="cli" data-v="'+c.id+'"><b>'+esc(c.name)+'</b><div class="meta">'+esc(c.email)+' · '+esc(c.phone||'')+'</div></div>'}).join(''):'<p class="meta">Nenhum.</p>')+'<h2>Restaurantes</h2>'+(S.res.restaurantes.length?S.res.restaurantes.map(function(c){return '<div class="panel item" data-a="rest" data-v="'+esc(c.id)+'"><b>'+esc(c.name)+'</b> <span class="pill">'+esc(c.status)+'</span><div class="meta">'+esc(c.city||'')+' · '+esc(c.email||'')+'</div></div>'}).join(''):'<p class="meta">Nenhum.</p>')}
+    t+='<div class="panel"><label>Nome, email, telefone ou código da reserva<input id="q" value="'+esc(S.q)+'" placeholder="Pelo menos 3 letras"></label><button data-a="procura">Procurar</button></div>';
+    if(S.res){t+='<h2>Clientes</h2>'+(S.res.clientes.length?S.res.clientes.map(function(c){return '<div class="panel item" data-a="cli" data-v="'+c.id+'"><b>'+esc(c.name)+'</b><div class="meta">'+esc(c.email)+' · '+esc(c.phone||'')+'</div></div>'}).join(''):'<p class="meta">Nenhum.</p>')+'<h2>Reservas</h2>'+((S.res.reservas||[]).length?S.res.reservas.map(function(c){return '<div class="panel item" data-a="caso" data-v="'+esc(c.code)+'"><b>'+esc(c.code)+'</b> · '+esc(c.date)+' '+esc(c.time)+' · '+esc(ST[c.status]||c.status)+'</div>'}).join(''):'<p class="meta">Nenhuma.</p>')+'<h2>Restaurantes</h2>'+(S.res.restaurantes.length?S.res.restaurantes.map(function(c){return '<div class="panel item" data-a="rest" data-v="'+esc(c.id)+'"><b>'+esc(c.name)+'</b> <span class="pill">'+esc(c.status)+'</span><div class="meta">'+esc(c.city||'')+' · '+esc(c.email||'')+'</div></div>'}).join(''):'<p class="meta">Nenhum.</p>')}
     return t;
   }
   t+='<div class="tabs"><button data-a="est" data-v="aberto" aria-pressed="'+(S.est==='aberto')+'">Abertos</button><button data-a="est" data-v="resolvido" aria-pressed="'+(S.est==='resolvido')+'">Resolvidos</button></div>';
@@ -70,14 +70,37 @@ function bk(v){return '<button class="g" data-a="voltar">← Voltar</button>'}
 function tkV(){
   var t=S.tk;if(!t)return '';
   var h=bk()+(S.info?'<div class="ok" style="margin-top:8px">'+esc(S.info)+'</div>':'')+'<div class="panel" style="margin-top:12px"><div class="row"><div><h2>'+esc(t.subject||'Pedido de apoio')+'</h2><div class="meta">'+esc(t.name)+' · '+esc(t.email)+(t.code?' · reserva '+esc(t.code):'')+'</div></div><span class="pill '+(t.status==='aberto'?'b':'')+'">'+esc(t.status)+'</span></div>';
-  h+='<div class="acts">'+(t.customerId?'<button class="g" data-a="cli" data-v="'+t.customerId+'">Ver histórico do cliente</button>':'')+(t.restaurantId?'<button class="g" data-a="rest" data-v="'+esc(t.restaurantId)+'">Ver histórico do restaurante</button>':'')+'</div></div>';
+  h+='<div class="acts">'+(t.customerId?'<button class="g" data-a="cli" data-v="'+t.customerId+'">Ver histórico do cliente</button>':'')+(t.code?'<button data-a="caso" data-v="'+esc(t.code)+'">Abrir reserva '+esc(t.code)+'</button>':'')+(t.restaurantId?'<button class="g" data-a="rest" data-v="'+esc(t.restaurantId)+'">Ver histórico do restaurante</button>':'')+'</div></div>';
   if(t.origin!=='saida')h+='<div class="msg recebida"><div class="meta">Pedido original · '+esc(t.createdAt)+'</div>'+esc(t.message)+'</div>';
   if(t.transcript&&t.transcript.length)h+='<details><summary class="meta">Conversa anterior com o assistente</summary>'+t.transcript.map(function(m){return '<div class="meta"><b>'+esc(m.papel)+':</b> '+esc(m.texto)+'</div>'}).join('')+'</details>';
   h+=t.messages.map(function(m){return '<div class="msg '+m.kind+'"><div class="meta">'+({enviada:'Enviado por '+esc(m.agent),recebida:'Resposta recebida (registada por '+esc(m.agent)+')',nota:'Nota interna · '+esc(m.agent)})[m.kind]+' · '+esc(m.at)+'</div>'+esc(m.body)+'</div>'}).join('');
   h+='<div class="panel"><label>Mensagem<textarea id="tx" placeholder="Escreva a resposta ou nota"></textarea></label>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'')+'<div class="acts"><button data-a="resp" '+(S.busy?'disabled':'')+'>Enviar por email</button><button class="g" data-a="nota">Guardar como nota interna</button><button class="g" data-a="recebida">Registar resposta recebida</button><button class="g" data-a="resolver" data-v="'+(t.status==='aberto'?'resolvido':'aberto')+'">'+(t.status==='aberto'?'Marcar resolvido':'Reabrir')+'</button></div></div>';
   return h;
 }
-function bookT(l,col){return '<div class="tw"><table><thead><tr><th>Código</th><th>'+col+'</th><th>Data</th><th>Pessoas</th><th>Estado</th><th>Valor</th></tr></thead><tbody>'+l.map(function(b){return '<tr><td>'+esc(b.code)+'</td><td>'+esc(b.restaurant||b.customer)+'</td><td>'+esc(b.date)+' '+esc(b.time)+'</td><td>'+b.party+'</td><td>'+esc(ST[b.status]||b.status)+(b.dispute?' ⚠':'')+'</td><td>'+eur(b.totalCents)+'</td></tr>'}).join('')+'</tbody></table></div>'}
+var ACAO={
+ disputa_cliente:['Dar razão ao cliente (litígio)','Devolve ao cliente o valor retido. Reverte a comissão e o acerto do restaurante.'],
+ disputa_restaurante:['Dar razão ao restaurante (litígio)','Mantém a decisão do restaurante e o valor retido.'],
+ reembolso_total:['Reembolsar o cliente na totalidade','Devolve 100% do valor ao cliente. Use quando o cliente tem razão (ex.: restaurante fechado ou falhou).'],
+ aplicar_falta:['Registar falta do cliente (30%)','O cliente não apareceu nem cancelou: o restaurante fica com 30% (mínimo da taxa de reserva) e o resto volta ao cliente.'],
+ libertar_retencao:['Libertar o valor retido ao restaurante','Dá a revisão por concluída: o valor passa já para o restaurante.']};
+function casoV(){
+  var c=S.caso;if(!c)return '';var r=c.reserva,p=c.pagamento;
+  var h=bk()+(S.info?'<div class="ok" style="margin-top:8px">'+esc(S.info)+'</div>':'')+'<div class="panel" style="margin-top:12px"><div class="row"><div><h2>Reserva '+esc(r.code)+'</h2><div class="meta">'+esc(r.date)+' às '+esc(r.time)+' · '+r.party+' pessoas · '+esc(r.tipo)+'</div></div><span class="pill '+(r.dispute==='aberta'?'b':'')+'">'+esc(ST[r.status]||r.status)+(r.dispute==='aberta'?' · litígio':'')+'</span></div>';
+  h+='<div class="meta" style="margin-top:8px">Cliente: <b>'+esc(c.cliente?c.cliente.nome:'—')+'</b>'+(c.cliente?' · '+esc(c.cliente.email)+' · '+esc(c.cliente.telefone||''):'')+'<br>Restaurante: <b>'+esc(c.restaurante.nome)+'</b> · '+esc(c.restaurante.email||'')+' · '+esc(c.restaurante.telefone||'')+'</div>';
+  if(r.disputeNote)h+='<div class="msg nota">'+esc(r.disputeNote)+'</div>';
+  if(r.arrivedClaim)h+='<div class="msg nota">O cliente indicou na app que chegou às '+esc(String(r.arrivedClaim).slice(11))+'.</div>';
+  h+='<div class="acts">'+(c.cliente?'<button class="g" data-a="cli" data-v="'+c.cliente.id+'">Histórico do cliente</button>':'')+'<button class="g" data-a="rest" data-v="'+esc(c.restaurante.id)+'">Histórico do restaurante</button></div></div>';
+  h+='<div class="panel"><h3>Pagamento desta reserva</h3><table><tbody><tr><td>Valor da reserva</td><td><b>'+eur(r.totalCents)+'</b></td></tr><tr><td>Pago pelo cliente</td><td>'+eur(p.pagoCents)+'</td></tr><tr><td>Reembolsado</td><td>'+eur(p.reembolsadoCents)+'</td></tr><tr><td>Retido (comissão + restaurante)</td><td>'+eur(p.retidoCents)+'</td></tr><tr><td>Para o restaurante</td><td>'+eur(p.restauranteCents)+'</td></tr></tbody></table><details><summary class="meta">Movimentos</summary>'+p.movimentos.map(function(m){return '<div class="meta">'+esc(m.at)+' · '+esc(m.kind)+' · '+eur(m.cents)+'</div>'}).join('')+'</details></div>';
+  if(c.decisoes.length)h+='<div class="panel"><h3>Decisões já tomadas</h3>'+c.decisoes.map(function(d){return '<div class="msg nota"><div class="meta">'+esc(d.at)+' · '+esc(d.agent)+' · '+esc((ACAO[d.action]||[d.action])[0])+' · '+eur(d.cents)+'</div>'+esc(d.reason)+'</div>'}).join('')+'</div>';
+  if(c.acoes.length){
+    h+='<div class="panel"><h3>Decidir</h3><div class="meta">Limite da equipa: '+eur(c.limiteCents)+'. A decisão fica registada com o seu nome e o motivo, e ambas as partes recebem email.</div>';
+    h+=c.acoes.map(function(a){return '<label style="font-weight:400;display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="radio" name="ac" value="'+a+'" style="width:22px;min-height:22px" '+(S.acao===a?'checked':'')+'><span><b>'+esc(ACAO[a][0])+'</b><br><span class="meta">'+esc(ACAO[a][1])+'</span></span></label>'}).join('');
+    h+='<label>Motivo (obrigatório, 10+ caracteres)<textarea id="mot" placeholder="Explique o que verificou e porquê">'+esc(S.mot||'')+'</textarea></label>'+(S.err?'<div class="err">'+esc(S.err)+'</div>':'');
+    h+=S.conf?'<div class="msg nota"><b>Confirma: '+esc(ACAO[S.acao][0])+'?</b> Esta ação mexe em dinheiro e não pode ser desfeita.<div class="acts"><button data-a="decidirOk" '+(S.busy?'disabled':'')+'>Sim, confirmar</button><button class="g" data-a="decidirNo">Cancelar</button></div></div></div>':'<button data-a="decidir">Continuar</button></div>';
+  }else h+='<div class="panel"><div class="meta">'+esc(c.motivoSemAcoes||'Sem decisões possíveis.')+'</div></div>';
+  return h;
+}
+function bookT(l,col){return '<div class="tw"><table><thead><tr><th>Código</th><th>'+col+'</th><th>Data</th><th>Pessoas</th><th>Estado</th><th>Valor</th></tr></thead><tbody>'+l.map(function(b){return '<tr class="item" data-a="caso" data-v="'+esc(b.code)+'"><td><b style="color:var(--terra)">'+esc(b.code)+'</b></td><td>'+esc(b.restaurant||b.customer)+'</td><td>'+esc(b.date)+' '+esc(b.time)+'</td><td>'+b.party+'</td><td>'+esc(ST[b.status]||b.status)+(b.dispute?' ⚠':'')+'</td><td>'+eur(b.totalCents)+'</td></tr>'}).join('')+'</tbody></table></div>'}
 function tkList(l){return l.length?l.map(function(x){return '<div class="panel item" data-a="tk" data-v="'+x.id+'"><b>'+esc(x.subject||String(x.message).slice(0,60))+'</b> <span class="pill '+(x.status==='aberto'?'b':'')+'">'+esc(x.status)+'</span><div class="meta">'+esc(x.createdAt)+'</div></div>'}).join(''):'<p class="meta">Sem pedidos anteriores.</p>'}
 function cliV(){
   var p=S.prof;if(!p)return '';var c=p.cliente;
@@ -100,13 +123,17 @@ document.addEventListener('click',function(e){
   if(a==='mudar'){if($('#p1').value!==$('#p2').value){S.err='As passwords não são iguais.';render();return}api('POST','/api/equipa/senha',{atual:$('#p0').value,nova:$('#p1').value}).then(function(){S.me.mudarPassword=false;S.info='Password alterada.';render();load()}).catch(fail);return}
   if(a==='tab'){S.tab=v;S.res=null;render();return}
   if(a==='est'){S.est=v;load();return}
-  if(a==='voltar'){S.view='list';S.tab=S.tab||'pedidos';load();return}
+  if(a==='voltar'){if(S.view==='caso'&&S.prevView){S.view=S.prevView;S.prevView=null;render();return}S.view='list';S.tab=S.tab||'pedidos';load();return}
   if(a==='procura'){S.q=$('#q').value;api('GET','/api/equipa/procurar?q='+encodeURIComponent(S.q)).then(function(r){S.res=r;render()}).catch(fail);return}
   if(a==='tk'){api('GET','/api/equipa/pedidos/'+v).then(function(r){S.tk=r;S.view='tk';render()}).catch(fail);return}
   if(a==='cli'){api('GET','/api/equipa/cliente/'+v).then(function(r){S.prof=r;S.view='cli';render()}).catch(fail);return}
   if(a==='rest'){api('GET','/api/equipa/restaurante/'+encodeURIComponent(v)).then(function(r){S.prof=r;S.view='rest';render()}).catch(fail);return}
   if(a==='nova'){var pr=v.split(':');S.nova={tipo:pr[0],id:pr[1],nome:S.prof.cliente?S.prof.cliente.name:S.prof.restaurante.owner||S.prof.restaurante.name};S.view='nova';render();return}
   if(a==='enviarNova'){var as1=$('#as').value,tx1=$('#tx').value;S.busy=true;render();api('POST','/api/equipa/mensagem',{tipo:S.nova.tipo,id:S.nova.id,assunto:as1,texto:tx1}).then(function(r){S.busy=false;return api('GET','/api/equipa/pedidos/'+r.id)}).then(function(r){S.tk=r;S.view='tk';S.info='Mensagem enviada.';render()}).catch(function(x){S.busy=false;fail(x)});return}
+  if(a==='caso'){var pv=S.view;api('GET','/api/equipa/reserva/'+encodeURIComponent(v)).then(function(r){if(pv!=='caso')S.prevView=pv;S.caso=r;S.view='caso';S.acao='';S.mot='';S.conf=false;render()}).catch(fail);return}
+  if(a==='decidir'){var rd=document.querySelector('input[name=ac]:checked');S.acao=rd?rd.value:'';S.mot=($('#mot')||{}).value||'';if(!S.acao){S.err='Escolha uma decisão.';render();return}if(S.mot.trim().length<10){S.err='Escreva o motivo (10+ caracteres).';render();return}S.conf=true;render();return}
+  if(a==='decidirNo'){S.conf=false;render();return}
+  if(a==='decidirOk'){S.busy=true;render();api('POST','/api/equipa/reserva/'+encodeURIComponent(S.caso.reserva.code)+'/decidir',{acao:S.acao,motivo:S.mot}).then(function(r){S.busy=false;S.conf=false;S.caso=r.caso;S.acao='';S.mot='';S.info='Decisão aplicada e registada.';render()}).catch(function(x){S.busy=false;S.conf=false;fail(x)});return}
   var tx=$('#tx')?$('#tx').value:'',id=S.tk&&S.tk.id;
   function refresh(){return api('GET','/api/equipa/pedidos/'+id).then(function(r){S.tk=r;S.busy=false;render()})}
   if(a==='resp'){S.busy=true;render();$('#tx')&&0;api('POST','/api/equipa/pedidos/'+id+'/responder',{texto:tx}).then(refresh).then(function(){S.info='Email enviado.';render()}).catch(function(x){S.busy=false;fail(x)});return}

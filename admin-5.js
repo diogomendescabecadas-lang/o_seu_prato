@@ -65,6 +65,10 @@ async function realAction(a,v,t){
       try{const r=await OSP.post('/api/admin/equipa',{nome:n,email:e,codigo:c},S.key);S.agErr='';S.tmpPw={nome:n,pw:r.passwordTemporaria};await loadAll();render()}catch(x){S.agErr=x.message;render()}return true}
     case 'tmpok':S.tmpPw=null;render();return true;
     case 'agtoggle':{const [id,on]=v.split(':');run('/api/admin/equipa/'+id+'/estado',{ativo:on==='1'},on==='1'?'Acesso ativado':'Acesso desativado');return true}
+    case 'agperfil':S.agp=Number(v);render();return true;
+    case 'agperfilno':S.agp=null;render();return true;
+    case 'agperfilgo':{const [id,on]=v.split(':');const c=($('#ag-pc')||{}).value||'';if(!c){toast('Introduza o código de segurança.');return true}
+      try{await OSP.post('/api/admin/equipa/'+id+'/perfil',{codigo:c,podeDecidir:on==='1'},S.key);S.agp=null;toast(on==='1'?'Poder de decisão atribuído':'Poder de decisão retirado');await loadAll();render()}catch(x){toast(x.message)}return true}
     case 'agreset':S.agr=Number(v);render();return true;
     case 'agresetno':S.agr=null;render();return true;
     case 'agresetgo':{const c=($('#ag-rc')||{}).value||'';if(!c){toast('Introduza o código de segurança.');return true}
