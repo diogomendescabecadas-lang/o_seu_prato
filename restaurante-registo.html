@@ -39,78 +39,45 @@ button[disabled]{opacity:.6}
 <body>
 <main>
   <div class="brand" style="display:flex;align-items:center;gap:10px"><svg style="width:38px;height:38px;flex:none" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#C0502D"/><circle cx="16" cy="16" r="9.6" fill="#FFF1DC"/><circle cx="16" cy="16" r="6.5" fill="none" stroke="#C0502D" stroke-width=".9" opacity=".5"/><path d="M16 16V9.5A6.5 6.5 0 0 1 21.63 19.25Z" fill="#C0502D"/></svg><span style="color:inherit">O Seu <span style="color:var(--terra)">Prato</span></span></div>
-  
-  <span class="tag">Restaurantes</span>
+  <span class="tag">Restaurantes · parte 1 de 2</span>
   <h1>Registe o seu <span>restaurante</span></h1>
-  <p class="lead">Preencha os dados. A administração analisa o pedido e, depois de aprovado, entra na sua área com o email e a password que escolher aqui.</p>
+  <p class="lead">Leva um minuto: só os dados essenciais. Entra logo na sua área e, lá dentro, completa o resto (licença, horário, dados bancários…). O restaurante só fica visível aos clientes depois de completar e a administração aprovar.</p>
   <form id="f" novalidate>
-    <h2>Restaurante</h2>
-    <label>Nome do restaurante<input type="text" name="nome" autocomplete="organization" ></label>
-    <label>Morada do restaurante <small>é usada para o cliente ver o caminho no mapa</small><input type="text" name="morada" autocomplete="street-address" maxlength="200"></label>
-    <label>Cidade<input type="text" name="cidade" autocomplete="address-level2" ></label>
-    <label>Tipo de cozinha <small>opcional</small><input type="text" name="cozinha" autocomplete="off" ></label>
-    <label>Email do restaurante<input type="email" name="email" autocomplete="email" inputmode="email"></label>
+    <label>Nome do restaurante<input type="text" name="nome" autocomplete="organization" maxlength="100"></label>
+    <label>Morada do restaurante<input type="text" name="morada" autocomplete="street-address" maxlength="200"></label>
+    <label>Cidade<input type="text" name="cidade" autocomplete="address-level2" maxlength="60"></label>
     <label>Telefone do restaurante<input type="tel" name="telefone" autocomplete="tel" inputmode="tel"></label>
     <label>NIF do restaurante<input type="text" name="nif" autocomplete="off" inputmode="numeric" maxlength="9"></label>
-    <label>Número de licença<input type="text" name="licenca" autocomplete="off" maxlength="40"></label>
-    <label>Número de lugares<input type="number" name="lugares" autocomplete="off" min="1" max="1000" inputmode="numeric"></label>
-    <div class="two"><label>Abre às<input type="time" name="horarioDe" autocomplete="off" value="12:00"></label><label>Fecha às<input type="time" name="horarioAte" autocomplete="off" value="23:00"></label></div>
-    <label>Dias de fecho semanal <small>marque os dias em que não abre</small><span class="days"><label><input type="checkbox" name="dia" value="1">Seg</label><label><input type="checkbox" name="dia" value="2">Ter</label><label><input type="checkbox" name="dia" value="3">Qua</label><label><input type="checkbox" name="dia" value="4">Qui</label><label><input type="checkbox" name="dia" value="5">Sex</label><label><input type="checkbox" name="dia" value="6">Sáb</label><label><input type="checkbox" name="dia" value="0">Dom</label></span></label>
-    <h2>Proprietário (gerente)</h2>
-    <label>Nome do proprietário (gerente)<input type="text" name="proprietario" autocomplete="name" ></label>
-    <label>Contacto direto do proprietário<input type="tel" name="contactoProprietario" autocomplete="tel" inputmode="tel"></label>
-    <label>Email do proprietário<input type="email" name="emailProprietario" autocomplete="email" inputmode="email"></label>
-    <h2>Dados bancários</h2>
-    <p class="fine" style="margin:0">É para este NIB que enviamos o valor das refeições (já sem a comissão). Os dados ficam cifrados e só o restaurante os vê, com a password bancária.</p>
-    <label>Titular da conta<input type="text" name="titularConta" autocomplete="off" maxlength="100"></label>
-    <label>NIB ou IBAN <small>21 dígitos ou PT50…</small><input type="text" name="nib" autocomplete="off" inputmode="text" maxlength="34"></label>
-    <label>Comprovativo bancário <small>PDF, JPG ou PNG, até 1,4 MB — documento do banco com o NIB e o titular</small><input type="file" name="comprovativo" accept="application/pdf,image/jpeg,image/png"></label>
-    <label>Password bancária <small>só o restaurante a conhece; serve para ver ou alterar o NIB. Diferente da password de entrada.</small><input type="password" name="passwordBanco" autocomplete="new-password" maxlength="72"></label>
-    <label>Repetir a password bancária<input type="password" name="passwordBanco2" autocomplete="new-password" maxlength="72"></label>
-    <h2>Palavra-passe de entrada</h2>
-    <label>Password <small>mínimo 8 caracteres, com letras e números</small><input type="password" name="password" autocomplete="new-password" maxlength="72"></label>
-    <label>Repetir a password<input type="password" name="password2" autocomplete="new-password" maxlength="72"></label>
-    <input class="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <label class="check"><input type="checkbox" name="consentimento" value="sim"><span>Aceito que O Seu Prato recolha e guarde os dados do meu restaurante e do proprietário para analisar o pedido e gerir a conta. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></span></label>
-    <p class="msg" id="m" role="status" hidden></p>
-    <button type="submit" id="b">Enviar pedido</button>
+    <label>Email do restaurante<input type="email" name="email" autocomplete="email" inputmode="email" maxlength="150"></label>
+    <label>Password <small>8 ou mais caracteres, com letras e números</small><input type="password" name="password" autocomplete="new-password" maxlength="72"></label>
+    <label class="check"><input type="checkbox" name="consentimento"><span>Aceito que os dados indicados sejam guardados pelo O Seu Prato para gerir esta conta (ver <a href="privacidade.html">Privacidade</a>).</span></label>
+    <input class="hp" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p id="m" class="msg" hidden></p>
+    <button type="submit" id="b">Criar conta e entrar</button>
   </form>
-  <p class="fine">Condições: comissão de 8% sobre cada reserva, mais o custo da transferência. A password é guardada de forma cifrada. Já tem conta? <a href="restaurante.html">Entrar na área do restaurante</a>.</p>
+  <p class="fine">Já tem conta? <a href="restaurante.html">Entrar</a> · Só quer experimentar? <a href="restaurante-teste.html">Conta de teste</a></p>
 </main>
 <script src="api.js"></script>
 <script>
-var f=document.getElementById('f'),b=document.getElementById('b'),m=document.getElementById('m');
-function show(t,c){m.textContent=t;m.className='msg '+c;m.hidden=false;m.scrollIntoView({block:'center'})}
 function nifOk(n){if(!/^[0-9]{9}$/.test(n)||n[0]==='0'||n[0]==='4')return false;var s=0;for(var i=0;i<8;i++)s+=+n[i]*(9-i);var c=11-(s%11);return +n[8]===(c>=10?0:c)}
-var proof='';
-f.comprovativo.addEventListener('change',function(){
-  proof='';var x=f.comprovativo.files[0];if(!x)return;
-  if(!/^(application\/pdf|image\/jpeg|image\/png)$/.test(x.type)){show('O comprovativo tem de ser PDF, JPG ou PNG.','err');f.comprovativo.value='';return}
-  if(x.size>1400000){show('O comprovativo tem mais de 1,4 MB. Reduza o tamanho.','err');f.comprovativo.value='';return}
-  var r=new FileReader();r.onload=function(){proof=r.result};r.readAsDataURL(x);
-});
+var f=document.getElementById('f'),m=document.getElementById('m'),b=document.getElementById('b');
+function show(t,c){m.textContent=t;m.className='msg '+c;m.hidden=false;m.scrollIntoView({block:'center'})}
 f.addEventListener('submit',function(e){
   e.preventDefault();
   var d=new FormData(f),v=function(k){return String(d.get(k)||'').trim()};
-  var req=[['nome','o nome do restaurante'],['morada','a morada'],['cidade','a cidade'],['email','o email do restaurante'],['telefone','o telefone'],['nif','o NIF'],['licenca','o número de licença'],['lugares','o número de lugares'],['proprietario','o nome do proprietário'],['contactoProprietario','o contacto do proprietário'],['emailProprietario','o email do proprietário']];
-  for(var i=0;i<req.length;i++)if(!v(req[i][0])){show('Indique '+req[i][1]+'.','err');return}
+  if(v('nome').length<2){show('Indique o nome do restaurante.','err');return}
+  if(!v('morada')||!v('cidade')||!v('telefone')){show('Indique a morada, a cidade e o telefone.','err');return}
   if(!nifOk(v('nif').replace(/\D/g,''))){show('O NIF não é válido (9 dígitos).','err');return}
-  if(v('horarioDe')>=v('horarioAte')){show('A hora de abertura tem de ser antes da hora de fecho.','err');return}
-  if(!v('titularConta')||!v('nib')){show('Indique o titular da conta e o NIB.','err');return}
-  if(!proof){show('Junte o comprovativo bancário.','err');return}
-  var pb=String(d.get('passwordBanco')||'');
-  if(pb.length<8||!/[A-Za-z]/.test(pb)||!/[0-9]/.test(pb)){show('A password bancária precisa de 8 ou mais caracteres, com letras e números.','err');return}
-  if(pb!==d.get('passwordBanco2')){show('As duas passwords bancárias não são iguais.','err');return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))){show('Indique um email válido.','err');return}
   var pw=String(d.get('password')||'');
   if(pw.length<8||!/[A-Za-z]/.test(pw)||!/[0-9]/.test(pw)){show('A password precisa de 8 ou mais caracteres, com letras e números.','err');return}
-  if(pb===pw){show('A password bancária tem de ser diferente da password de entrada.','err');return}
-  if(pw!==d.get('password2')){show('As duas passwords não são iguais.','err');return}
   if(!f.consentimento.checked){show('Para continuar, aceite a caixa de consentimento.','err');return}
   if(!OSP.on){show('O serviço ainda não está ligado. Volte mais tarde.','err');return}
-  b.disabled=true;b.textContent='A enviar…';
-  OSP.post('/api/restaurantes/adesao',{nome:v('nome'),morada:v('morada'),cidade:v('cidade'),cozinha:v('cozinha')||undefined,email:v('email'),telefone:v('telefone'),nif:v('nif').replace(/\D/g,''),licenca:v('licenca'),lugares:Number(v('lugares')),horarioDe:v('horarioDe'),horarioAte:v('horarioAte'),diasFecho:d.getAll('dia').map(Number),proprietario:v('proprietario'),contactoProprietario:v('contactoProprietario'),emailProprietario:v('emailProprietario'),password:pw,titularConta:v('titularConta'),nib:v('nib'),comprovativo:proof,passwordBanco:pb,consentimento:true,_gotcha:d.get('_gotcha')||undefined})
-    .then(function(){f.reset();proof='';show('Pedido enviado. A administração vai analisar e a entrada fica disponível quando for aprovado.','ok');b.hidden=true})
-    .catch(function(e){show(e.message||'Não foi possível enviar. Tente outra vez.','err');b.disabled=false;b.textContent='Enviar pedido'});
+  b.disabled=true;b.textContent='A criar…';
+  OSP.post('/api/restaurantes/teste',{nome:v('nome'),morada:v('morada'),cidade:v('cidade'),telefone:v('telefone'),nif:v('nif').replace(/\\D/g,''),email:v('email').toLowerCase(),password:pw,consentimento:true,_gotcha:v('site')||undefined})
+    .then(function(){return OSP.post('/api/restaurante/entrar',{email:v('email').toLowerCase(),password:pw})})
+    .then(function(r){OSP.store.set('osp_rkey',r.token);location.href='restaurante.html'})
+    .catch(function(e){show(e.message||'Não foi possível criar. Tente outra vez.','err');b.disabled=false;b.textContent='Criar conta e entrar'});
 });
 </script>
 </body>

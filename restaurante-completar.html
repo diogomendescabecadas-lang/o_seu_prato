@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt">
+<head><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#C0502D"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Completar registo — O Seu Prato</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#FBF1E3;--surface:#FFF9F0;--ink:#2E1F15;--muted:#6A5748;--line:#E6D3BB;--terra:#C0502D;--olive:#566A33;--olive-soft:#E3E8CF;--danger:#B3261E}
+@media (prefers-color-scheme:dark){:root{--bg:#1B130D;--surface:#261A12;--ink:#F6E9D8;--muted:#B49C86;--line:#41301F;--terra:#E0714B;--olive:#A9BE78;--olive-soft:#323B1F;--danger:#FF8A80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Figtree',system-ui,sans-serif;padding:24px 16px 48px}
+main{max-width:480px;margin:0 auto}
+img.logo{width:200px;max-width:70%;height:auto;display:block;margin:0 0 20px}
+.brand{font-family:'Bricolage Grotesque','Trebuchet MS',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em;margin:0 0 20px}
+.brand span{color:var(--terra)}
+.tag{display:inline-block;background:var(--olive-soft);color:var(--olive);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:6px 12px;border-radius:999px}
+h1{font-family:'Bricolage Grotesque','Trebuchet MS',sans-serif;font-weight:800;font-size:38px;line-height:1;letter-spacing:-.03em;margin:16px 0 12px}
+h1 span{color:var(--terra)}
+p.lead{margin:0 0 20px;font-size:18px}
+form{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:16px}
+label{font-weight:700;display:grid;gap:6px}
+label small{font-weight:400;color:var(--muted)}
+input[type=text],input[type=email],input[type=tel],input[type=password],input[type=number],input[type=time]{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:14px;min-height:48px;width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid #D99A2B;outline-offset:2px}
+.check{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:15px}
+.check input{width:24px;height:24px;margin:0;flex-shrink:0;accent-color:var(--terra)}
+button{font:inherit;font-weight:700;font-size:18px;background:var(--terra);color:#fff;border:0;border-radius:14px;min-height:54px;cursor:pointer}
+button[disabled]{opacity:.6}
+.msg{margin:0;padding:14px;border-radius:12px;font-weight:600}
+.ok{background:var(--olive-soft);color:var(--olive)}
+.err{background:#fde7e5;color:var(--danger)}
+.hp{position:absolute;left:-9999px}
+.fine{font-size:13px;color:var(--muted);margin:16px 0 0}
+[hidden]{display:none!important}
+.days{display:flex;flex-wrap:wrap;gap:8px}.days label{display:flex;grid-template-columns:none;align-items:center;gap:6px;font-weight:600;border:1.5px solid var(--line);border-radius:999px;padding:8px 12px;background:var(--bg)}.days input{width:18px;height:18px;accent-color:var(--terra)}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}h2{font-size:18px;margin:8px 0 0}a{color:var(--terra)}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand" style="display:flex;align-items:center;gap:10px"><svg style="width:38px;height:38px;flex:none" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#C0502D"/><circle cx="16" cy="16" r="9.6" fill="#FFF1DC"/><circle cx="16" cy="16" r="6.5" fill="none" stroke="#C0502D" stroke-width=".9" opacity=".5"/><path d="M16 16V9.5A6.5 6.5 0 0 1 21.63 19.25Z" fill="#C0502D"/></svg><span style="color:inherit">O Seu <span style="color:var(--terra)">Prato</span></span></div>
+  
+  <span class="tag">Restaurantes</span>
+  <h1>Complete o <span>registo</span></h1>
+  <p class="lead">Parte 2 de 2. Já tem a sua área aberta: preencha agora os restantes dados. A administração analisa e, depois de aprovado, o restaurante fica visível aos clientes.</p>
+  <form id="f" novalidate>
+    <h2>Restaurante</h2>
+    <label>Morada do restaurante <small>é usada para o cliente ver o caminho no mapa</small><input type="text" name="morada" autocomplete="street-address" maxlength="200"></label>
+    <label>Cidade<input type="text" name="cidade" autocomplete="address-level2" ></label>
+    <label>Tipo de cozinha <small>opcional</small><input type="text" name="cozinha" autocomplete="off" ></label>
+    <label>Telefone do restaurante<input type="tel" name="telefone" autocomplete="tel" inputmode="tel"></label>
+    <label>NIF do restaurante<input type="text" name="nif" autocomplete="off" inputmode="numeric" maxlength="9"></label>
+    <label>Número de licença<input type="text" name="licenca" autocomplete="off" maxlength="40"></label>
+    <label>Número de lugares<input type="number" name="lugares" autocomplete="off" min="1" max="1000" inputmode="numeric"></label>
+    <div class="two"><label>Abre às<input type="time" name="horarioDe" autocomplete="off" value="12:00"></label><label>Fecha às<input type="time" name="horarioAte" autocomplete="off" value="23:00"></label></div>
+    <label>Dias de fecho semanal <small>marque os dias em que não abre</small><span class="days"><label><input type="checkbox" name="dia" value="1">Seg</label><label><input type="checkbox" name="dia" value="2">Ter</label><label><input type="checkbox" name="dia" value="3">Qua</label><label><input type="checkbox" name="dia" value="4">Qui</label><label><input type="checkbox" name="dia" value="5">Sex</label><label><input type="checkbox" name="dia" value="6">Sáb</label><label><input type="checkbox" name="dia" value="0">Dom</label></span></label>
+    <h2>Proprietário (gerente)</h2>
+    <label>Nome do proprietário (gerente)<input type="text" name="proprietario" autocomplete="name" ></label>
+    <label>Contacto direto do proprietário<input type="tel" name="contactoProprietario" autocomplete="tel" inputmode="tel"></label>
+    <label>Email do proprietário<input type="email" name="emailProprietario" autocomplete="email" inputmode="email"></label>
+    <h2>Dados bancários</h2>
+    <p class="fine" style="margin:0">É para este NIB que enviamos o valor das refeições (já sem a comissão). Os dados ficam cifrados e só o restaurante os vê, com a password bancária.</p>
+    <label>Titular da conta<input type="text" name="titularConta" autocomplete="off" maxlength="100"></label>
+    <label>NIB ou IBAN <small>21 dígitos ou PT50…</small><input type="text" name="nib" autocomplete="off" inputmode="text" maxlength="34"></label>
+    <label>Comprovativo bancário <small>PDF, JPG ou PNG, até 1,4 MB — documento do banco com o NIB e o titular</small><input type="file" name="comprovativo" accept="application/pdf,image/jpeg,image/png"></label>
+    <label>Password bancária <small>só o restaurante a conhece; serve para ver ou alterar o NIB. Diferente da password de entrada.</small><input type="password" name="passwordBanco" autocomplete="new-password" maxlength="72"></label>
+    <label>Repetir a password bancária<input type="password" name="passwordBanco2" autocomplete="new-password" maxlength="72"></label>
+    <input class="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="msg" id="m" role="status" hidden></p>
+    <button type="submit" id="b">Enviar para aprovação</button>
+  </form>
+  <p class="fine">Condições: comissão de 8% sobre cada reserva, mais o custo da transferência. <a href="restaurante.html">Voltar à minha área</a></p>
+</main>
+<script src="api.js"></script>
+<script>
+var f=document.getElementById('f'),b=document.getElementById('b'),m=document.getElementById('m');
+function show(t,c){m.textContent=t;m.className='msg '+c;m.hidden=false;m.scrollIntoView({block:'center'})}
+function nifOk(n){if(!/^[0-9]{9}$/.test(n)||n[0]==='0'||n[0]==='4')return false;var s=0;for(var i=0;i<8;i++)s+=+n[i]*(9-i);var c=11-(s%11);return +n[8]===(c>=10?0:c)}
+var proof='';
+if(OSP.on&&OSP.store.get('osp_rkey'))OSP.get('/api/restaurante/info',OSP.store.get('osp_rkey')).then(function(i){var p=i&&i.perfil;if(!p)return;['morada','cidade','telefone','nif'].forEach(function(k){if(p[k]&&f[k])f[k].value=p[k]})}).catch(function(){});
+f.comprovativo.addEventListener('change',function(){
+  proof='';var x=f.comprovativo.files[0];if(!x)return;
+  if(!/^(application\/pdf|image\/jpeg|image\/png)$/.test(x.type)){show('O comprovativo tem de ser PDF, JPG ou PNG.','err');f.comprovativo.value='';return}
+  if(x.size>1400000){show('O comprovativo tem mais de 1,4 MB. Reduza o tamanho.','err');f.comprovativo.value='';return}
+  var r=new FileReader();r.onload=function(){proof=r.result};r.readAsDataURL(x);
+});
+f.addEventListener('submit',function(e){
+  e.preventDefault();
+  var d=new FormData(f),v=function(k){return String(d.get(k)||'').trim()};
+  var req=[['morada','a morada'],['cidade','a cidade'],['telefone','o telefone'],['nif','o NIF'],['licenca','o número de licença'],['lugares','o número de lugares'],['proprietario','o nome do proprietário'],['contactoProprietario','o contacto do proprietário'],['emailProprietario','o email do proprietário']];
+  for(var i=0;i<req.length;i++)if(!v(req[i][0])){show('Indique '+req[i][1]+'.','err');return}
+  if(!nifOk(v('nif').replace(/\D/g,''))){show('O NIF não é válido (9 dígitos).','err');return}
+  if(v('horarioDe')>=v('horarioAte')){show('A hora de abertura tem de ser antes da hora de fecho.','err');return}
+  if(!v('titularConta')||!v('nib')){show('Indique o titular da conta e o NIB.','err');return}
+  if(!proof){show('Junte o comprovativo bancário.','err');return}
+  var pb=String(d.get('passwordBanco')||'');
+  if(pb.length<8||!/[A-Za-z]/.test(pb)||!/[0-9]/.test(pb)){show('A password bancária precisa de 8 ou mais caracteres, com letras e números.','err');return}
+  if(pb!==d.get('passwordBanco2')){show('As duas passwords bancárias não são iguais.','err');return}
+  if(!OSP.on){show('O serviço ainda não está ligado. Volte mais tarde.','err');return}
+  b.disabled=true;b.textContent='A enviar…';
+  var tk=OSP.store.get('osp_rkey');if(!tk){show('Entre primeiro na sua área do restaurante.','err');b.disabled=false;return}
+  OSP.post('/api/restaurante/registo/completar',{morada:v('morada'),cidade:v('cidade'),cozinha:v('cozinha')||undefined,telefone:v('telefone'),nif:v('nif').replace(/\D/g,''),licenca:v('licenca'),lugares:Number(v('lugares')),horarioDe:v('horarioDe'),horarioAte:v('horarioAte'),diasFecho:d.getAll('dia').map(Number),proprietario:v('proprietario'),contactoProprietario:v('contactoProprietario'),emailProprietario:v('emailProprietario'),titularConta:v('titularConta'),nib:v('nib'),comprovativo:proof,passwordBanco:pb},tk)
+    .then(function(){f.reset();proof='';show('Registo enviado. A administração vai analisar. Pode continuar a preparar o menu na sua área.','ok');b.hidden=true;setTimeout(function(){location.href='restaurante.html'},2500)})
+    .catch(function(e){show(e.message||'Não foi possível enviar. Tente outra vez.','err');b.disabled=false;b.textContent='Enviar para aprovação'});
+});
+</script>
+</body>
+</html>
