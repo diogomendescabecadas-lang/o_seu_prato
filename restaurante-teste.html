@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt">
+<head><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#C0502D"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conta de teste — O Seu Prato</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#FBF1E3;--surface:#FFF9F0;--ink:#2E1F15;--muted:#6A5748;--line:#E6D3BB;--terra:#C0502D;--olive:#566A33;--olive-soft:#E3E8CF;--danger:#B3261E}
+@media (prefers-color-scheme:dark){:root{--bg:#1B130D;--surface:#261A12;--ink:#F6E9D8;--muted:#B49C86;--line:#41301F;--terra:#E0714B;--olive:#A9BE78;--olive-soft:#323B1F;--danger:#FF8A80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Figtree',system-ui,sans-serif;padding:24px 16px 48px}
+main{max-width:480px;margin:0 auto}
+img.logo{width:200px;max-width:70%;height:auto;display:block;margin:0 0 20px}
+.brand{font-family:'Bricolage Grotesque','Trebuchet MS',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em;margin:0 0 20px}
+.brand span{color:var(--terra)}
+.tag{display:inline-block;background:var(--olive-soft);color:var(--olive);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:6px 12px;border-radius:999px}
+h1{font-family:'Bricolage Grotesque','Trebuchet MS',sans-serif;font-weight:800;font-size:38px;line-height:1;letter-spacing:-.03em;margin:16px 0 12px}
+h1 span{color:var(--terra)}
+p.lead{margin:0 0 20px;font-size:18px}
+form{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:16px}
+label{font-weight:700;display:grid;gap:6px}
+label small{font-weight:400;color:var(--muted)}
+input[type=text],input[type=email],input[type=tel],input[type=password],input[type=number],input[type=time]{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:14px;min-height:48px;width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid #D99A2B;outline-offset:2px}
+.check{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:15px}
+.check input{width:24px;height:24px;margin:0;flex-shrink:0;accent-color:var(--terra)}
+button{font:inherit;font-weight:700;font-size:18px;background:var(--terra);color:#fff;border:0;border-radius:14px;min-height:54px;cursor:pointer}
+button[disabled]{opacity:.6}
+.msg{margin:0;padding:14px;border-radius:12px;font-weight:600}
+.ok{background:var(--olive-soft);color:var(--olive)}
+.err{background:#fde7e5;color:var(--danger)}
+.hp{position:absolute;left:-9999px}
+.fine{font-size:13px;color:var(--muted);margin:16px 0 0}
+[hidden]{display:none!important}
+.days{display:flex;flex-wrap:wrap;gap:8px}.days label{display:flex;grid-template-columns:none;align-items:center;gap:6px;font-weight:600;border:1.5px solid var(--line);border-radius:999px;padding:8px 12px;background:var(--bg)}.days input{width:18px;height:18px;accent-color:var(--terra)}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}h2{font-size:18px;margin:8px 0 0}a{color:var(--terra)}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand" style="display:flex;align-items:center;gap:10px"><svg style="width:38px;height:38px;flex:none" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#C0502D"/><circle cx="16" cy="16" r="9.6" fill="#FFF1DC"/><circle cx="16" cy="16" r="6.5" fill="none" stroke="#C0502D" stroke-width=".9" opacity=".5"/><path d="M16 16V9.5A6.5 6.5 0 0 1 21.63 19.25Z" fill="#C0502D"/></svg><span style="color:inherit">O Seu <span style="color:var(--terra)">Prato</span></span></div>
+  <span class="tag">Conta de teste</span>
+  <h1>Experimente a <span>área do restaurante</span></h1>
+  <p class="lead">Só precisa do nome, email e password. Entra logo e pode explorar tudo, criar o menu e preparar o restaurante. Esta conta <b>não aparece aos clientes</b>, não recebe reservas nem dinheiro. Quando tiver os documentos, completa o registo com o mesmo email.</p>
+  <form id="f" novalidate>
+    <label>Nome do restaurante<input type="text" name="nome" autocomplete="organization" maxlength="100"></label>
+    <label>Email<input type="email" name="email" autocomplete="email" inputmode="email" maxlength="150"></label>
+    <label>Password <small>8 ou mais caracteres, com letras e números</small><input type="password" name="password" autocomplete="new-password" maxlength="72"></label>
+    <label class="check"><input type="checkbox" name="consentimento"><span>Aceito que os dados indicados sejam guardados pelo O Seu Prato para gerir esta conta (ver <a href="privacidade.html">Privacidade</a>).</span></label>
+    <input class="hp" type="text" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p id="m" class="msg" hidden></p>
+    <button type="submit" id="b">Criar conta de teste e entrar</button>
+  </form>
+  <p class="fine">Já tem conta? <a href="restaurante.html">Entrar</a> · Registo completo: <a href="restaurante-registo.html">registar o restaurante</a></p>
+</main>
+<script src="api.js"></script>
+<script>
+var f=document.getElementById('f'),m=document.getElementById('m'),b=document.getElementById('b');
+function show(t,c){m.textContent=t;m.className='msg '+c;m.hidden=false;m.scrollIntoView({block:'center'})}
+f.addEventListener('submit',function(e){
+  e.preventDefault();
+  var d=new FormData(f),v=function(k){return String(d.get(k)||'').trim()};
+  if(v('nome').length<2){show('Indique o nome do restaurante.','err');return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))){show('Indique um email válido.','err');return}
+  var pw=String(d.get('password')||'');
+  if(pw.length<8||!/[A-Za-z]/.test(pw)||!/[0-9]/.test(pw)){show('A password precisa de 8 ou mais caracteres, com letras e números.','err');return}
+  if(!f.consentimento.checked){show('Para continuar, aceite a caixa de consentimento.','err');return}
+  if(!OSP.on){show('O serviço ainda não está ligado. Volte mais tarde.','err');return}
+  b.disabled=true;b.textContent='A criar…';
+  OSP.post('/api/restaurantes/teste',{nome:v('nome'),email:v('email').toLowerCase(),password:pw,consentimento:true,_gotcha:v('site')||undefined})
+    .then(function(){return OSP.post('/api/restaurante/entrar',{email:v('email').toLowerCase(),password:pw})})
+    .then(function(r){OSP.store.set('osp_rkey',r.token);location.href='restaurante.html'})
+    .catch(function(e){show(e.message||'Não foi possível criar. Tente outra vez.','err');b.disabled=false;b.textContent='Criar conta de teste e entrar'});
+});
+</script>
+</body>
+</html>

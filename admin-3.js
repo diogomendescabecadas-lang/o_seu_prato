@@ -14,11 +14,11 @@ function rest(){
   const l=RS.filter(r=>S.rf==='todos'||r.st===S.rf);
   return nk+`<div class="chips">${F.map(([k,t])=>`<button class="chip" data-a="rf" data-v="${k}" aria-pressed="${S.rf===k}">${t}</button>`).join('')}</div>
   <div class="grid">${l.map(r=>{const [pl,pc]=rstPill[r.st];return `<div class="panel"><div class="row"><div><h3 style="font-size:18px">${r.name}</h3><div class="meta">${r.cuisine} · ${r.city}</div></div><span class="pill ${pc}">${pl}</span></div>
-  ${r.st==='pendente'?`<div class="meta" style="margin-top:8px">${ON?'Pedido de adesão recebido. Contacto: '+esc(r.contact||'—')+'. Veja os dados do registo (código de segurança) e confirme a licença e a morada antes de aprovar.':'Pedido de adesão com documentação enviada. Confirme a licença e a morada antes de aprovar.'}</div>`:`<div class="meta num" style="margin-top:8px">${r.res} reservas · ${eur(r.gmv,0)} · ${r.rating?'★ '+r.rating.toFixed(1):'sem avaliações'}</div>`}
+  ${r.test?'<div class="meta" style="margin-top:8px"><b>🧪 Conta de teste</b>: ainda não completou o registo. Não aparece aos clientes e não pode ser aprovada até completar os dados.</div>':r.st==='pendente'?`<div class="meta" style="margin-top:8px">${ON?'Pedido de adesão recebido. Contacto: '+esc(r.contact||'—')+'. Veja os dados do registo (código de segurança) e confirme a licença e a morada antes de aprovar.':'Pedido de adesão com documentação enviada. Confirme a licença e a morada antes de aprovar.'}</div>`:`<div class="meta num" style="margin-top:8px">${r.res} reservas · ${eur(r.gmv,0)} · ${r.rating?'★ '+r.rating.toFixed(1):'sem avaliações'}</div>`}
   ${r.why?`<div class="meta" style="margin-top:6px;color:var(--danger)">${r.why}</div>`:''}
   ${ON?restVault(r):''}
   ${bankVault(r)}
-  <div class="acts">${r.st==='pendente'?`<button class="btn ok" data-a="approve" data-v="${r.id}">Aprovar</button>${confirmBtn('rj'+r.id,'Recusar','reject',r.id)}`:
+  <div class="acts">${r.st==='pendente'&&r.test?confirmBtn('rj'+r.id,'Apagar conta de teste','reject',r.id):r.st==='pendente'?`<button class="btn ok" data-a="approve" data-v="${r.id}">Aprovar</button>${confirmBtn('rj'+r.id,'Recusar','reject',r.id)}`:
    r.st==='ativo'?`<label class="lbl" style="flex-direction:row;align-items:center;gap:8px">Comissão <input type="number" min="0" max="30" step="0.5" value="${r.rate}" data-rate="${r.id}" aria-label="Comissão de ${esc(r.name)}"> %</label>${confirmBtn('sp'+r.id,'Suspender','suspend',r.id)}`:
    `<button class="btn" data-a="reactivate" data-v="${r.id}">Reativar</button>`}</div></div>`}).join('')}</div>`;
 }

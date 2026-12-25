@@ -200,6 +200,7 @@ textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-r
 .ckcard{display:flex;gap:16px;align-items:center;margin:14px 0}.ckw{flex:none;width:140px;text-align:center}.ckd{font-weight:700;font-size:18px;margin-top:2px}.ckinfo{min-width:0;flex:1;display:grid;gap:4px}.ckl{display:flex;justify-content:space-between;gap:8px;font-size:15px;border-top:1px solid var(--line);padding-top:6px}.ckl b{font-size:20px}@media(max-width:420px){.ckcard{flex-direction:column;align-items:stretch}.ckw{margin:0 auto}}
 .dnote{width:100%;box-sizing:border-box;margin:-2px 0 10px;padding:9px 12px;font:inherit;font-size:13.5px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 </style>
+<script src="idioma.js" defer></script>
 </head>
 <body>
 <div class="osp-bar"><a href="./">&larr; Todas as áreas</a></div>
@@ -463,6 +464,16 @@ const mapsQ=r=>r.lat!=null&&r.lng!=null?r.lat+','+r.lng:encodeURIComponent([r.ad
 const mapsLink=(r,m)=>`https://www.google.com/maps/dir/?api=1&destination=${mapsQ(r)}${m?'&travelmode='+m:''}`;
 const WD=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const closedTxt=r=>(r.closedW||'').split(',').filter(x=>x!=='').map(x=>WD[+x]).join(', ');
+const ATR=[5,10,15,20,30,45,60];
+function latePanel(o,i){
+  if(!ON||o.raw!=='confirmada')return '';
+  const on=o.eta&&o.eta.modo==='atraso';
+  let h='<div class="panel" style="margin-top:8px"><h3>Vai chegar atrasado?</h3>';
+  h+=on?`<div class="note">Restaurante avisado: chega com cerca de <b>${o.eta.deltaMin} min</b> de atraso (às <b>${o.eta.time}</b>).</div><div class="meta" style="margin:8px 0 4px">Alterar:</div>`:'<div class="meta" style="margin-bottom:8px">Avise o restaurante com quantos minutos de atraso vai chegar.</div>';
+  h+='<div class="opts" style="flex-wrap:wrap">'+ATR.map(m=>`<button class="opt" data-a="atraso" data-v="${i}:${m}" aria-pressed="${on&&o.eta.deltaMin===m}">${m} min</button>`).join('')+'</div>';
+  if(on)h+=`<div class="acts" style="margin-top:8px"><button class="btn ghost" data-a="etaoff" data-v="${i}">Retirar aviso</button></div>`;
+  return h+'</div>';
+}
 function etaPanel(o,i){
   const r=rest(o.rid);if(!ON||o.raw!=='confirmada'||!r||(r.lat==null&&!r.addr))return '';
   const e=(S.eta||{})[i],lk=m=>mapsLink(r,m);
@@ -686,7 +697,7 @@ function orders(){
     return `<div class="panel"><div class="ord"><div class="ph" style="${bgd(r.hue)}">${plate(r.hue)}</div><div><b>${r.name}</b>${o.tipo==='takeaway'?' <span class="pill">Take away</span>':''}<div class="meta">${o.when}</div><div class="meta num">${o.code} · ${eur(o.total)}</div></div><span class="pill ${up?'':'warn'}">${o.status}</span></div>${kitLine(o)}
     <div class="meta" style="margin-top:8px">${o.items.map(([id,q])=>q+' × '+(dishIndex[id]?dishIndex[id].name:(o.names&&o.names[id])||'prato')).join(', ')}</div>
     ${o.dn&&Object.keys(o.dn).length?`<div class="meta">${Object.entries(o.dn).map(([id,n])=>'Comentário · '+((dishIndex[id]&&dishIndex[id].name)||(o.names&&o.names[id])||'prato')+': '+esc(n)).join('<br>')}</div>`:''}
-    ${up&&o.prepStartAbs!=null?`<div class="meta"><b>Início de preparação: ${o.prepStart}</b>${o.prepExtra?' (inclui +'+o.prepExtra+' min por muitos pedidos)':''} · ${o.prepStarted?'já começou (cancelar custa '+o.cancelPct+'%)':'cancelamento gratuito até lá'}</div>`:''}${rushDelta(o)}${etaPanel(o,i)}${o.claim&&up?`<div class="meta">Chegada indicada às ${o.claim.slice(11)}. O restaurante foi avisado.</div>`:''}${o.dispute==='aberta'?'<div class="note">A sua contestação está a ser analisada pela administração. O valor fica retido até haver decisão.</div>':o.dispute==='resolvida_cliente'?'<div class="note">A administração deu-lhe razão: o valor foi devolvido.</div>':o.dispute==='resolvida_restaurante'?'<div class="meta">A administração confirmou a falta.</div>':''}
+    ${up&&o.prepStartAbs!=null?`<div class="meta"><b>Início de preparação: ${o.prepStart}</b>${o.prepExtra?' (inclui +'+o.prepExtra+' min por muitos pedidos)':''} · ${o.prepStarted?'já começou (cancelar custa '+o.cancelPct+'%)':'cancelamento gratuito até lá'}</div>`:''}${rushDelta(o)}${latePanel(o,i)}${etaPanel(o,i)}${o.claim&&up?`<div class="meta">Chegada indicada às ${o.claim.slice(11)}. O restaurante foi avisado.</div>`:''}${o.dispute==='aberta'?'<div class="note">A sua contestação está a ser analisada pela administração. O valor fica retido até haver decisão.</div>':o.dispute==='resolvida_cliente'?'<div class="note">A administração deu-lhe razão: o valor foi devolvido.</div>':o.dispute==='resolvida_restaurante'?'<div class="meta">A administração confirmou a falta.</div>':''}
     ${o.canConfirm?`<div class="note"><b>O serviço correu bem?</b> O pagamento ao restaurante fica retido até confirmar, ou até passarem ${Math.max(1,Math.round(o.left/60))} h sem queixa.</div>`:''}${o.canReport&&!o.canConfirm?'<div class="note">O serviço não avançou? Pode reportar o problema. O pagamento fica retido até a administração decidir.</div>':''}
     ${S.pb===i?`<div class="panel" style="margin-top:8px"><h3>O que aconteceu?</h3><textarea id="pbn" placeholder="Conte-nos o problema (o que pediu, o que faltou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendProblem" data-v="${i}">Enviar problema</button><button class="btn ghost" data-a="noProblem">Fechar</button></div></div>`:''}
     ${S.ct===i?`<div class="panel" style="margin-top:8px"><h3>Eu estive lá</h3><textarea id="ctn" placeholder="Conte-nos o que aconteceu (hora a que chegou, com quem falou…)"></textarea><div class="acts"><button class="btn" data-a="sendContest" data-v="${i}">Enviar contestação</button><button class="btn ghost" data-a="noContest">Fechar</button></div></div>`:''}
@@ -959,6 +970,7 @@ document.addEventListener('click',e=>{
     case 'invOfficial':invOfficial(S.orders[+v]);return;
     case 'checkin':doCheckin(+v);return;
     case 'eta':geoEta(+v);return;
+    case 'atraso':{const [i,m]=v.split(':');etaApi(+i,{atrasoMin:+m});return}
     case 'etamode':{const [i,m]=v.split(':');if(S.eta&&S.eta[i])S.eta[i].modo=m;render();return}
     case 'etasend':{const e=S.eta[+v];etaApi(+v,{minutos:Math.max(1,e[e.modo||'carro']),modo:e.modo||'carro'});return}
     case 'etaoff':etaApi(+v,{cancelar:true});return;

@@ -143,6 +143,7 @@ textarea{width:100%;resize:vertical;min-height:64px}
 }
 .ckcard{display:flex;gap:16px;align-items:center;margin:14px 0}.ckw{flex:none;width:140px;text-align:center}.ckd{font-weight:700;font-size:18px;margin-top:2px}.ckinfo{min-width:0;flex:1;display:grid;gap:4px}.ckl{display:flex;justify-content:space-between;gap:8px;font-size:15px;border-top:1px solid var(--line);padding-top:6px}.ckl b{font-size:20px}.ckset{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.ckset select{padding:8px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}.ckset.rush.on{background:#fbe9dd;border-radius:10px;padding:10px;border:1px solid var(--terra,#C0502D)}.ckset input{width:90px;padding:8px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}@media(max-width:420px){.ckcard{flex-direction:column;align-items:stretch}.ckw{margin:0 auto}}
 </style>
+<script src="idioma.js" defer></script>
 </head>
 <body>
 <div class="osp-bar"><a href="./">&larr; Todas as áreas</a></div>
@@ -245,6 +246,7 @@ function actions(r){
 }
 function etaBlock(r){
   if(!r.eta||r.st!=='confirmada')return '';
+  if(r.eta.modo==='atraso')return `<div class="alert" style="margin-top:6px"><b>⏰ Atraso avisado</b> · chega com cerca de <b class="num">${r.eta.deltaMin} min</b> de atraso (às <b class="num">${esc(r.eta.time)}</b>; reserva ${esc(r.time)})</div>`;
   const d=r.eta.deltaMin,rel=d<=-1?(-d)+' min antes da hora':d>=1?d+' min depois da hora':'à hora',late=d>=5;
   return `<div class="alert" style="margin-top:6px;${late?'':'background:var(--surface2,#f4ece1);color:inherit'}"><b>A caminho</b> · chega às <b class="num">${esc(r.eta.time)}</b> (${rel}; reserva ${esc(r.time)}) · ${r.eta.modo==='pe'?'a pé':'de carro'}</div>`;
 }
@@ -260,7 +262,7 @@ function resCard(r,compact){
   const urgent=sameDay(r)&&active(r)&&r.ord==='novo'&&!waitArr(r)&&(r.arr||S.now>=start)&&r.st!=='concluida';
   const free=TABLES.filter(t=>t.n>=r.party&&!tableBusy(t.id));
   return `<div class="panel" ${isNew(r)?'style="border-color:var(--terra);box-shadow:0 0 0 2px var(--terra-soft,#f3d3c6)"':''}><div class="res"><div class="t num">${r.time}<small>${r.date&&r.date!==TODAY()?dLabel(r.date):(isTake(r)?'recolha':r.party+' pess.')}</small></div><div style="min-width:0">
-  <div class="nm">${isNew(r)?'<span class="pill p-bad">Nova</span>':''}<b>${esc(r.name)}</b><span class="pill ${c}">${l}</span>${ordTag}${isTake(r)?'<span class="pill p-bad">Take away</span>':r.table?`<span class="pill p-done">${r.st==='confirmada'?'Mesa '+r.table+' reservada':'Mesa '+r.table}</span>`:''}</div>
+  <div class="nm">${isNew(r)?'<span class="pill p-bad">Nova</span>':''}<b translate="no">${esc(r.name)}</b><span class="pill ${c}">${l}</span>${ordTag}${isTake(r)?'<span class="pill p-bad">Take away</span>':r.table?`<span class="pill p-done">${r.st==='confirmada'?'Mesa '+r.table+' reservada':'Mesa '+r.table}</span>`:''}</div>
   <div class="items">${isTake(r)?'<b>Take away:</b> recolha às '+r.time+' · sem mesa':'<b>Mesa reservada:</b> '+(r.table||'por atribuir')+' · '+r.party+' '+(r.party>1?'pessoas':'pessoa')+' · '+r.time}</div>
   <div class="items"><b>Pedido:</b> ${itemsTxt(r)}</div>${hasDn(r)?`<div class="alert" style="margin-top:6px"><b>Comentários:</b> ${esc(dnTxt(r))}</div>`:''}
   ${isNew(r)?`<div class="acts"><button class="btn sec" data-a="seen" data-v="${r.code}">🔔 Pedido aceite</button></div>`:''}<div class="meta num">${r.code} · pago ${eur(r.paid)}</div>
@@ -284,7 +286,7 @@ function clockPanel(){
   let info='<div class="meta">Sem preparações por iniciar hoje.</div>';
   if(nx&&nx.s>=0){const t=OSPClock.abs(TODAY(),hm(nx.s)),rd=OSPClock.abs(TODAY(),nx.r.time);
     info=`<div class="ckl"><span>Início de preparação</span><b class="num">${hm(nx.s)}</b></div>
-    <div class="meta">${esc(nx.r.name)} · ${nx.r.time}</div>
+    <div class="meta"><span translate="no">${esc(nx.r.name)}</span> · ${nx.r.time}</div>
     <div class="meta"><b data-cd="${t}" data-pre="Começa daqui a " data-post="Já pode começar a preparar"></b></div>
     <div class="meta"><span data-cd="${rd}" data-pre="Serviço pronto daqui a " data-post="Hora do serviço"></span></div>`}
   return `<div class="panel ckcard"><div class="ckw">${OSPClock.svg(150)}<div class="num ckd" id="ck-d"></div></div><div class="ckinfo">${info}
@@ -306,12 +308,12 @@ function hoje(){
   const rev=act.reduce((a,r)=>a+r.paid,0);
   const seats=TABLES.reduce((a,t)=>a+t.n,0);
   const occ=TABLES.filter(t=>tableBusy(t.id)).reduce((a,t)=>a+t.n,0);
-  return clockPanel()+newBox()+(ON?'<div class="panel" id="sinopanel" data-kind="restaurante"></div>':'')+`<div class="tiles"><div class="tile"><small>Reservas hoje</small><b class="num">${act.length}</b><span class="num">${pend.length} por chegar</span></div>
+  return (ON&&S.info&&S.info.testMode?'<div class="panel" style="border-color:var(--terra)"><b>🧪 Conta de teste</b><div class="meta" style="margin-top:4px">Ainda não está visível aos clientes e não recebe reservas nem dinheiro. Pode criar o menu e explorar tudo. Quando tiver os documentos, <a href="restaurante-registo.html">complete o registo</a> com este mesmo email e password.</div></div>':'')+clockPanel()+newBox()+(ON?'<div class="panel" id="sinopanel" data-kind="restaurante"></div>':'')+`<div class="tiles"><div class="tile"><small>Reservas hoje</small><b class="num">${act.length}</b><span class="num">${pend.length} por chegar</span></div>
   <div class="tile"><small>Pessoas</small><b class="num">${act.reduce((a,r)=>a+(isTake(r)?0:r.party),0)}</b><span>${S.R.filter(r=>!active(r)).length} canceladas</span></div>
   <div class="tile"><small>Pratos por preparar</small><b class="num">${prep}</b><span>encomendas na cozinha</span></div>
   <div class="tile"><small>Pré-pago hoje</small><b class="num">${eur(rev)}</b><span>${Math.round(occ/seats*100)}% da sala ocupada</span></div></div>
   <div class="two"><div><h2 class="sec">Próximas chegadas</h2>${next.length?next.map(r=>resCard(r)).join(''):'<div class="empty">Sem mais chegadas previstas.</div>'}</div>
-  <div><h2 class="sec">Atenção</h2>${alerts.length?alerts.map(r=>`<div class="panel"><b>${r.time} · ${esc(r.name)}</b><div class="${isLate(r)?'late':'alert'}" style="margin-top:6px">${isLate(r)?'Atrasada '+(S.now-tm(r.time))+' min':esc(r.note||dnTxt(r))}</div></div>`).join(''):'<div class="empty">Nada a assinalar.</div>'}</div></div>`;
+  <div><h2 class="sec">Atenção</h2>${alerts.length?alerts.map(r=>`<div class="panel"><b>${r.time} · <span translate="no">${esc(r.name)}</span></b><div class="${isLate(r)?'late':'alert'}" style="margin-top:6px">${isLate(r)?'Atrasada '+(S.now-tm(r.time))+' min':esc(r.note||dnTxt(r))}</div></div>`).join(''):'<div class="empty">Nada a assinalar.</div>'}</div></div>`;
 }
 function reservas(){
   const f=S.f;
@@ -338,7 +340,7 @@ function kcard(r){
   const wait=waitArr(r);
   const urgent=!wait&&r.ord==='novo'&&(r.arr||S.now>=start);
   const nxt={novo:['Iniciar','start'],preparar:['Marcar pronto','ready'],pronto:['Entregue','serve']}[r.ord];
-  return `<div class="kc ${urgent?'urgent':''}"><div class="hd"><b class="num" style="font-family:var(--display);font-size:18px">${r.time}</b><span class="meta">${esc(r.name)} · ${isTake(r)?'take away':r.party+' pess.'}</span></div>
+  return `<div class="kc ${urgent?'urgent':''}"><div class="hd"><b class="num" style="font-family:var(--display);font-size:18px">${r.time}</b><span class="meta"><span translate="no">${esc(r.name)}</span> · ${isTake(r)?'take away':r.party+' pess.'}</span></div>
   <ul>${r.items.map(([id,q])=>`<li><b class="num">${q}×</b> ${DISH[id][0]}${r.dn&&r.dn[id]?`<div class="alert" style="margin:2px 0 4px">Comentário: ${esc(r.dn[id])}</div>`:''}</li>`).join('')}</ul>
   ${r.note?`<div class="alert">${esc(r.note)}</div>`:''}
   <div class="meta" style="margin-top:8px">${wait?'<b>Só à chegada:</b> aguarda o cliente (já pagou)':r.ord==='novo'?(urgent?'<b style="color:var(--terra)">Iniciar agora</b>':'Iniciar às '+hm(start)):r.ord==='pronto'?(r.st==='chegou'||r.st==='sentada'?'Cliente na sala: servir':'A aguardar o cliente'):'Em preparação'}</div>
@@ -502,6 +504,7 @@ function loginView(){
   <input id="rp" type="password" autocomplete="current-password" placeholder="Password" maxlength="72" style="width:100%;min-height:48px;margin:8px 0">`}
   ${S.err?`<div class="alert">${esc(S.err)}</div>`:''}
   <div class="acts"><button class="btn" data-a="login">Entrar</button></div>
+  <a class="btn sec" href="restaurante-teste.html" style="display:block;text-align:center;margin-top:14px;text-decoration:none">Criar conta de teste (rápido)</a>
   <p class="meta" style="margin-top:14px"><a href="restaurante-registo.html">Registar o meu restaurante</a> · <a href="#" data-a="lmode">${key?'Entrar com email e password':'Tenho uma chave de acesso'}</a></p></div></main>`;
 }
 const toHM=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
