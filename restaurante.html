@@ -227,7 +227,7 @@ function header(){
   const unans=REV.filter(v=>!v.reply).length;
   const tabs=[['hoje','Hoje'],['reservas','Reservas',newList().length],['cozinha','Cozinha',kitchen],['mesas','Mesas'],['menu','Menu e stock',low],['aval','Avaliações',unans],['fin','Finanças']];
   return `<header class="top"><div class="brand"><div class="lg">${esc(ON&&S.info?S.info.name[0]:'T')}</div><div><b>${esc(ON&&S.info?S.info.name:'Tasca do Largo')}</b><small>Área do restaurante${ON?' · ligado ao servidor':' · Serviço de jantar'}</small></div></div>
-  <div class="rside"><div class="clock" title="Hora simulada do serviço"><span class="num">${hm(S.now)}</span>${ON?`<span title="${S.live==='ligado'?'Ligado: as reservas chegam na hora':'Sem ligação em direto: a atualizar de 10 em 10 segundos'}" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600"><i style="width:9px;height:9px;border-radius:50%;background:${S.live==='ligado'?'#3f8a3f':'#c08a1d'};display:inline-block"></i>${S.live==='ligado'?'Em direto':'Sem direto'}</span><button data-a="logout">Sair</button>`:`<button data-a="tick">+15 min</button>`}</div><button class="themebtn" data-a="theme" aria-label="Alternar tema">◐</button><div class="osplogo" style="margin-left:6px">${OSPLOGO}</div></div></header>
+  <div class="rside"><div class="clock" title="Hora simulada do serviço"><span class="num">${hm(S.now)}</span>${ON?`<span title="${S.live==='ligado'?'Ligado: as reservas chegam na hora':'Sem ligação em direto: a atualizar de 10 em 10 segundos'}" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600"><i style="width:9px;height:9px;border-radius:50%;background:${S.live==='ligado'?'#3f8a3f':'#c08a1d'};display:inline-block"></i>${S.live==='ligado'?'Em direto':'Sem direto'}</span><a href="regras-restaurante.html" style="color:inherit;font-weight:600;font-size:13px">Regras</a><button data-a="logout">Sair</button>`:`<button data-a="tick">+15 min</button>`}</div><button class="themebtn" data-a="theme" aria-label="Alternar tema">◐</button><div class="osplogo" style="margin-left:6px">${OSPLOGO}</div></div></header>
   ${ON?`<div class="fullbar" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 16px"><span class="meta" style="margin:0">${S.closed.has(TODAY())?'<b>Hoje: reservas fechadas (cheio).</b> Os clientes já não conseguem reservar.':'Reservas abertas para hoje, sempre até dizer que está cheio.'}</span><button class="btn ${S.closed.has(TODAY())?'':'ghost'}" data-a="day" data-v="${TODAY()}">${S.closed.has(TODAY())?'Reabrir reservas de hoje':'Estamos cheios'}</button></div>`:''}
   <nav class="tabs" role="tablist">${tabs.map(([k,l,c])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${S.tab===k}">${l}${c?`<span class="cnt">${c}</span>`:''}</button>`).join('')}</nav>`;
 }
@@ -255,6 +255,16 @@ function invBlock(r){
   return `<div class="alert" style="margin-top:6px;background:var(--surface2,#f4ece1);color:inherit"><b>Fatura pedida pelo cliente</b><br>Nome: ${esc(c.nome)}<br>Morada: ${esc(c.morada)}<br>NIF: <span class="num">${esc(c.nif)}</span><br>${c.oficial?'<b>Fatura oficial enviada ao cliente</b> ('+esc(c.oficialNome||'PDF')+').':'Emita a fatura no seu programa de faturação e carregue aqui o PDF: o cliente recebe-o na área dele.'}
   <div class="acts"><button class="btn sec" data-a="invPdf" data-v="${r.code}">Descarregar pedido (PDF)</button><label class="btn ${c.oficial?'ghost':''}" style="cursor:pointer">${c.oficial?'Substituir fatura oficial':'Carregar fatura oficial (PDF)'}<input type="file" accept="application/pdf" data-inv="${r.code}" hidden></label></div></div>`;
 }
+function svcBlock(r){
+  const v=r.servico;if(!v)return '';
+  const cor=v.descontoPct>0?'':'background:var(--surface2,#f4ece1);color:inherit';
+  return `<div class="alert" style="margin-top:6px;${cor}"><b>⏱ Tempo para servir</b> · cliente chegou às <b class="num">${esc((v.desde||'').slice(11))}</b>. ${v.descontoPct>0?`Atraso de <b class="num">${v.minutos} min</b>: desconto atual de <b class="num">${v.descontoPct}%</b> (15% por cada 10 min, máximo 50%). Ao servir, o desconto é aplicado automaticamente. O cliente pode desistir com reembolso total.`:v.faltamMin>0?`Tem <b class="num">${v.faltamMin} min</b> sem penalização (até às <b class="num">${esc((v.limite||'').slice(11))}</b>).`:'Passou o tempo sem penalização.'}
+  ${v.descontoPct>0?'':`<div class="acts"><button class="btn sec" data-a="delay" data-v="${r.code}|5">Avisar cliente: +5 min</button><button class="btn sec" data-a="delay" data-v="${r.code}|10">Avisar cliente: +10 min</button></div>`}</div>`;
+}
+function payoutPanel(){
+  const f=S.fin;if(!f||!f.payoutOptions)return '';
+  return `<div class="panel" style="margin-top:12px"><h3 style="font-size:17px;margin:0 0 6px">Quando quer receber</h3><p class="meta" style="margin:0 0 8px">Custo de cada transferência (por conta do restaurante): ${esc(f.payoutFeeRule||'0,25% + 0,10 €')}. Receber menos vezes reduz custos.</p><div class="acts">${f.payoutOptions.map(n=>`<button class="btn ${f.payoutEvery===n?'':'sec'}" data-a="payevery" data-v="${n}">${n===1?'Cada pedido':'A cada '+n+' pedidos'}</button>`).join('')}</div><p class="meta" style="margin:8px 0 0">Pedidos por transferir: <b class="num">${f.unpaidOrders}</b>${f.ordersUntilPayout>0?` · faltam <b class="num">${f.ordersUntilPayout}</b> para a próxima transferência`:' · próxima transferência disponível'}.</p></div>`;
+}
 function resCard(r,compact){
   const [l,c]=stLabel[r.st];
   const ordTag=active(r)&&r.st!=='concluida'?`<span class="pill ${r.ord==='pronto'?'p-sent':r.ord==='preparar'?'p-cheg':'p-done'}">Pratos: ${ordLabel[r.ord].toLowerCase()}</span>`:'';
@@ -270,7 +280,7 @@ function resCard(r,compact){
   ${isLate(r)?`<div class="late">Atrasada ${S.now-tm(r.time)} min. ${isTake(r)?'Pode contactar o cliente ou marcar que não veio.':'Pode contactar o cliente ou libertar a mesa.'}</div>`:''}
   ${r.held?`<div class="meta">Pagamento retido até o cliente confirmar o serviço (no máximo mais ${r.heldH} h).</div>`:''}${r.disp==='aberta'?'<div class="meta">Em análise pela administração: pagamento retido até haver decisão.</div>':''}
   ${urgent?`<div class="late">${r.arr?'Cliente chegou: iniciar a preparação agora.':'Iniciar a preparação agora para servir às '+r.time+'.'}</div>`:''}${r.claim&&r.st==='confirmada'?`<div class="late" style="background:var(--olive-soft,#e3e8cf);color:inherit"><b>O cliente indicou na app que chegou às ${r.claim}.</b> Se marcar falta, a administração analisa o caso.</div>`:''}${waitArr(r)&&active(r)?`<div class="meta"><b>Só à chegada:</b> o cliente já pagou, a cozinha começa quando ele chegar.</div>`:''}
-  ${etaBlock(r)}${invBlock(r)}
+  ${etaBlock(r)}${svcBlock(r)}${invBlock(r)}
   <div class="acts">${actions(r)}</div>
   ${S.pick===r.code?`<div class="opts"><p>Escolha a mesa para ${r.party} ${r.party>1?'pessoas':'pessoa'}</p>${TABLES.map(t=>`<button class="opt" data-a="seat" data-v="${r.code}|${t.id}" ${t.n>=r.party&&!tableBusy(t.id)?'':'disabled'}>${t.id} · ${t.n}</button>`).join('')}${free.length?'':'<p>Sem mesa livre com lugares suficientes.</p>'}<button class="btn ghost" data-a="pick" data-v="">Cancelar</button></div>`:''}
   </div></div></div>`;
@@ -492,7 +502,7 @@ function fin(){
   ${[['21–27 set',3180],['14–20 set',2940],['7–13 set',3320]].map(([p,g])=>`<tr><td>${p}</td><td class="num">${eur(g)}</td><td class="num">−${eur(g*COMM)}</td><td class="num"><b>${eur(g*(1-COMM))}</b></td></tr>`).join('')}</tbody></table></div>
   <p class="meta">Taxa de comissão e valores de exemplo, definidos pela administração da plataforma.</p>${cond()}</div></div>`;
 }
-function cond(){return `<div class="panel" style="margin-top:12px"><h3 style="font-size:17px;margin:0 0 6px">Condições</h3><p class="meta" style="margin:0 0 6px"><b>Comissão da plataforma:</b> 8% sobre o valor de cada reserva, desde o primeiro dia e igual para todos os restaurantes.</p><p class="meta" style="margin:0 0 6px"><b>Transferência para a sua conta:</b> o custo da transferência do valor da refeição, da plataforma para si, é cobrado pelo prestador de pagamentos e fica por sua conta e é descontado do pagamento que recebe.</p></div>`}
+function cond(){return `<div class="panel" style="margin-top:12px"><h3 style="font-size:17px;margin:0 0 6px">Condições</h3><p class="meta" style="margin:0 0 6px"><b>Comissão da plataforma:</b> 8% + IVA sobre o valor de cada reserva, desde o primeiro dia e igual para todos os restaurantes.</p><p class="meta" style="margin:0 0 6px"><b>Transferência para a sua conta:</b> o custo da transferência (0,25% + 0,10 €) fica por sua conta e é descontado do pagamento. Pode escolher receber a cada 1, 10 ou 100 pedidos. A comissão de 8% acresce IVA. <a href="regras-restaurante.html">Ver regras do restaurante</a>.</p></div>`}
 const OSPLOGO='<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#C0502D"/><circle cx="16" cy="16" r="9.6" fill="#FFF1DC"/><circle cx="16" cy="16" r="6.5" fill="none" stroke="#C0502D" stroke-width=".9" opacity=".5"/><path d="M16 16V9.5A6.5 6.5 0 0 1 21.63 19.25Z" fill="#C0502D"/></svg><span>O Seu Prato</span>';
 function loginView(){
   const key=S.lm==='key';
@@ -554,7 +564,7 @@ function finReal(){
   return `<div class="tiles"><div class="tile"><small>Vendas (últimos dias)</small><b class="num">${eur(total)}</b><span>bruto, pré-pagas</span></div>
   <div class="tile"><small>A receber</small><b class="num">${eur(f.toReceiveCents/100)}</b><span>já após comissão de ${f.ratePct}% e custo de transferência</span></div>
   <div class="tile"><small>Já recebido</small><b class="num">${eur(f.paidOutCents/100)}</b><span>pagamentos da plataforma</span></div></div>
-  ${bankPanel()}${cond()}<h2 class="sec">Vendas por dia</h2><div class="panel">${days.length?`<div class="bars" role="img" aria-label="Vendas por dia">${days.map(([d,v])=>`<div><b class="num">${Math.round(v)}</b><i style="height:${Math.max(4,v/max*100)}%"></i><small>${d}</small></div>`).join('')}</div>`:'<div class="empty">Ainda sem vendas.</div>'}</div>`;
+  ${bankPanel()}${payoutPanel()}${cond()}<h2 class="sec">Vendas por dia</h2><div class="panel">${days.length?`<div class="bars" role="img" aria-label="Vendas por dia">${days.map(([d,v])=>`<div><b class="num">${Math.round(v)}</b><i style="height:${Math.max(4,v/max*100)}%"></i><small>${d}</small></div>`).join('')}</div>`:'<div class="empty">Ainda sem vendas.</div>'}</div>`;
 }
 function render(){
   if(ON&&!S.key){$('#app').innerHTML=loginView();return}
@@ -587,7 +597,7 @@ async function loadAll(first){
     S.stk=await api('GET','/api/restaurante/stock?dias=7').catch(()=>null);
     MENU.forEach(d=>{if(!DISH[d.id])DISH[d.id]=[d.name,d.price]});
     S.ALL=bk.map(b=>({id:b.id,code:b.code,date:b.date,time:b.time,name:b.customerName||'Cliente',tipo:b.tipo||'mesa',party:b.party,items:b.lines.map(l=>[l.dishId,l.qty]),
-      st:ST[b.status]||b.status,ord:OD[b.kitchen]||'novo',table:(['cancelada','nao_veio'].includes(b.status)?null:b.table),seen:b.seen,accepted:b.accepted,eta:b.eta||null,note:b.note||'',paid:b.totalCents/100,dn:Object.fromEntries(b.lines.filter(l=>l.note).map(l=>[l.dishId,l.note])),prepMin:Math.max(...b.lines.map(l=>l.prepMin||20)),arr:b.prepMode==='chegada',claim:b.arrivedClaim?b.arrivedClaim.slice(11):'',held:!!b.payHeld,heldH:Math.max(1,Math.round((b.reviewLeftMin||0)/60)),disp:b.dispute||'',inv:b.invoice||null,lines:b.lines.map(l=>({nome:l.name||l.dishId,qtd:l.qty,precoCents:l.unitCents}))}));
+      st:ST[b.status]||b.status,ord:OD[b.kitchen]||'novo',table:(['cancelada','nao_veio'].includes(b.status)?null:b.table),seen:b.seen,accepted:b.accepted,servico:b.servico||null,descAtraso:b.descontoAtrasoPct||0,eta:b.eta||null,note:b.note||'',paid:b.totalCents/100,dn:Object.fromEntries(b.lines.filter(l=>l.note).map(l=>[l.dishId,l.note])),prepMin:Math.max(...b.lines.map(l=>l.prepMin||20)),arr:b.prepMode==='chegada',claim:b.arrivedClaim?b.arrivedClaim.slice(11):'',held:!!b.payHeld,heldH:Math.max(1,Math.round((b.reviewLeftMin||0)/60)),disp:b.dispute||'',inv:b.invoice||null,lines:b.lines.map(l=>({nome:l.name||l.dishId,qtd:l.qty,precoCents:l.unitCents}))}));
     S.R=S.ALL.filter(r=>r.date===today);
     if(S.tab==='fin')S.fin=await api('GET','/api/restaurante/financas');
     const fresh=newList().filter(r=>!S.announced.has(r.code));
@@ -621,7 +631,10 @@ function realAction(a,v){
     case 'finish':go('/api/restaurante/reservas/'+bk(v).id+'/estado',{estado:'concluida'},'Mesa libertada');return true;
     case 'start':go('/api/restaurante/reservas/'+bk(v).id+'/cozinha',{estado:'em_preparacao'});return true;
     case 'ready':go('/api/restaurante/reservas/'+bk(v).id+'/cozinha',{estado:'pronto'},'Pratos prontos');return true;
-    case 'serve':go('/api/restaurante/reservas/'+bk(v).id+'/cozinha',{estado:'servido'},'Pratos entregues');return true;
+    case 'delay':{const [c,m]=v.split('|');go('/api/restaurante/reservas/'+bk(c).id+'/atraso',{minutos:+m},'Cliente avisado: +'+m+' min');return true}
+    case 'payevery':go('/api/restaurante/transferencias',{cada:+v},'Preferência guardada');S.fin=null;api('GET','/api/restaurante/financas').then(f=>{S.fin=f;render()}).catch(()=>{});return true;
+    case 'serve':{const r=bk(v);if(r.servico&&r.servico.descontoPct>0&&!confirm('Há '+r.servico.minutos+' min de espera: será aplicado um desconto de '+r.servico.descontoPct+'% ao cliente. Confirmar entrega?'))return true;go('/api/restaurante/reservas/'+r.id+'/cozinha',{estado:'servido'},'Pratos entregues');return true}
+    case 'serveOLD':go('/api/restaurante/reservas/'+bk(v).id+'/cozinha',{estado:'servido'},'Pratos entregues');return true;
     case 'setpin':{const a1=$('#pin-new').value,a2=$('#pin-new2').value;if(!/^\d{6}$/.test(a1)){toast('O PIN tem de ter 6 dígitos');return true}if(a1!==a2){toast('Os dois PIN não coincidem');return true}go('/api/restaurante/pin',{pin:a1},'PIN criado. Guarde-o: só o responsável o deve conhecer');return true}
     case 'chpin':{const o=$('#pin-old').value,n=$('#pin-new').value;if(!/^\d{6}$/.test(o)||!/^\d{6}$/.test(n)){toast('Os PIN têm 6 dígitos');return true}go('/api/restaurante/pin',{pin:n,atual:o},'PIN alterado');return true}
     case 'savedish':{(async()=>{try{const g=x=>document.getElementById(x+v);const price=parseFloat(g('dp-').value);const pin=pinVal();

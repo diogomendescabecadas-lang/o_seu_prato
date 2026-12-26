@@ -66,6 +66,7 @@ button[disabled]{opacity:.6}
     <label>Password bancária <small>só o restaurante a conhece; serve para ver ou alterar o NIB. Diferente da password de entrada.</small><input type="password" name="passwordBanco" autocomplete="new-password" maxlength="72"></label>
     <label>Repetir a password bancária<input type="password" name="passwordBanco2" autocomplete="new-password" maxlength="72"></label>
     <input class="hp" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" name="regras" style="width:auto;margin-top:4px"><span>Li e aceito as <a href="regras-restaurante.html" target="_blank" rel="noopener">regras do restaurante</a> (comissão de 8% + IVA, tempo de serviço e descontos, transferências).</span></label>
     <p class="msg" id="m" role="status" hidden></p>
     <button type="submit" id="b">Enviar para aprovação</button>
   </form>
@@ -97,6 +98,7 @@ f.addEventListener('submit',function(e){
   if(pb.length<8||!/[A-Za-z]/.test(pb)||!/[0-9]/.test(pb)){show('A password bancária precisa de 8 ou mais caracteres, com letras e números.','err');return}
   if(pb!==d.get('passwordBanco2')){show('As duas passwords bancárias não são iguais.','err');return}
   if(!OSP.on){show('O serviço ainda não está ligado. Volte mais tarde.','err');return}
+  if(!d.get('regras')){show('Tem de aceitar as regras do restaurante.','err');return}
   b.disabled=true;b.textContent='A enviar…';
   var tk=OSP.store.get('osp_rkey');if(!tk){show('Entre primeiro na sua área do restaurante.','err');b.disabled=false;return}
   OSP.post('/api/restaurante/registo/completar',{morada:v('morada'),cidade:v('cidade'),cozinha:v('cozinha')||undefined,telefone:v('telefone'),nif:v('nif').replace(/\D/g,''),licenca:v('licenca'),lugares:Number(v('lugares')),horarioDe:v('horarioDe'),horarioAte:v('horarioAte'),diasFecho:d.getAll('dia').map(Number),proprietario:v('proprietario'),contactoProprietario:v('contactoProprietario'),emailProprietario:v('emailProprietario'),titularConta:v('titularConta'),nib:v('nib'),comprovativo:proof,passwordBanco:pb},tk)
