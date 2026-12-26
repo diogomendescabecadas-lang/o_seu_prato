@@ -50,7 +50,6 @@ button[disabled]{opacity:.6}
     <label>Tipo de cozinha <small>opcional</small><input type="text" name="cozinha" autocomplete="off" ></label>
     <label>Telefone do restaurante<input type="tel" name="telefone" autocomplete="tel" inputmode="tel"></label>
     <label>NIF do restaurante<input type="text" name="nif" autocomplete="off" inputmode="numeric" maxlength="9"></label>
-    <label>Número de licença<input type="text" name="licenca" autocomplete="off" maxlength="40"></label>
     <label>Número de lugares<input type="number" name="lugares" autocomplete="off" min="1" max="1000" inputmode="numeric"></label>
     <div class="two"><label>Abre às<input type="time" name="horarioDe" autocomplete="off" value="12:00"></label><label>Fecha às<input type="time" name="horarioAte" autocomplete="off" value="23:00"></label></div>
     <label>Dias de fecho semanal <small>marque os dias em que não abre</small><span class="days"><label><input type="checkbox" name="dia" value="1">Seg</label><label><input type="checkbox" name="dia" value="2">Ter</label><label><input type="checkbox" name="dia" value="3">Qua</label><label><input type="checkbox" name="dia" value="4">Qui</label><label><input type="checkbox" name="dia" value="5">Sex</label><label><input type="checkbox" name="dia" value="6">Sáb</label><label><input type="checkbox" name="dia" value="0">Dom</label></span></label>
@@ -88,7 +87,7 @@ f.comprovativo.addEventListener('change',function(){
 f.addEventListener('submit',function(e){
   e.preventDefault();
   var d=new FormData(f),v=function(k){return String(d.get(k)||'').trim()};
-  var req=[['morada','a morada'],['cidade','a cidade'],['telefone','o telefone'],['nif','o NIF'],['licenca','o número de licença'],['lugares','o número de lugares'],['proprietario','o nome do proprietário'],['contactoProprietario','o contacto do proprietário'],['emailProprietario','o email do proprietário']];
+  var req=[['morada','a morada'],['cidade','a cidade'],['telefone','o telefone'],['nif','o NIF'],['lugares','o número de lugares'],['proprietario','o nome do proprietário'],['contactoProprietario','o contacto do proprietário'],['emailProprietario','o email do proprietário']];
   for(var i=0;i<req.length;i++)if(!v(req[i][0])){show('Indique '+req[i][1]+'.','err');return}
   if(!nifOk(v('nif').replace(/\D/g,''))){show('O NIF não é válido (9 dígitos).','err');return}
   if(v('horarioDe')>=v('horarioAte')){show('A hora de abertura tem de ser antes da hora de fecho.','err');return}
@@ -101,7 +100,7 @@ f.addEventListener('submit',function(e){
   if(!d.get('regras')){show('Tem de aceitar as regras do restaurante.','err');return}
   b.disabled=true;b.textContent='A enviar…';
   var tk=OSP.store.get('osp_rkey');if(!tk){show('Entre primeiro na sua área do restaurante.','err');b.disabled=false;return}
-  OSP.post('/api/restaurante/registo/completar',{morada:v('morada'),cidade:v('cidade'),cozinha:v('cozinha')||undefined,telefone:v('telefone'),nif:v('nif').replace(/\D/g,''),licenca:v('licenca'),lugares:Number(v('lugares')),horarioDe:v('horarioDe'),horarioAte:v('horarioAte'),diasFecho:d.getAll('dia').map(Number),proprietario:v('proprietario'),contactoProprietario:v('contactoProprietario'),emailProprietario:v('emailProprietario'),titularConta:v('titularConta'),nib:v('nib'),comprovativo:proof,passwordBanco:pb},tk)
+  OSP.post('/api/restaurante/registo/completar',{morada:v('morada'),cidade:v('cidade'),cozinha:v('cozinha')||undefined,telefone:v('telefone'),nif:v('nif').replace(/\D/g,''),lugares:Number(v('lugares')),horarioDe:v('horarioDe'),horarioAte:v('horarioAte'),diasFecho:d.getAll('dia').map(Number),proprietario:v('proprietario'),contactoProprietario:v('contactoProprietario'),emailProprietario:v('emailProprietario'),titularConta:v('titularConta'),nib:v('nib'),comprovativo:proof,passwordBanco:pb},tk)
     .then(function(){f.reset();proof='';show('Registo enviado. A administração vai analisar. Pode continuar a preparar o menu na sua área.','ok');b.hidden=true;setTimeout(function(){location.href='restaurante.html'},2500)})
     .catch(function(e){show(e.message||'Não foi possível enviar. Tente outra vez.','err');b.disabled=false;b.textContent='Enviar para aprovação'});
 });
