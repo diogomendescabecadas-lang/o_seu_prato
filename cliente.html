@@ -884,7 +884,7 @@ function mapOrder(b){
 function svcPanel(o,i){
   const v=o.servico;if(!ON||!v)return '';
   let h='<div class="panel" style="margin-top:8px;border-left:4px solid var(--terra,#C0502D)"><h3>⏱ Tempo de espera</h3>';
-  if(v.descontoPct>0)h+=`<div class="note">Já esperou <b>${v.minutos} min</b> desde que chegou. O restaurante deve dar-lhe um desconto de <b>${v.descontoPct}%</b> (15% por cada 10 min, máximo 50%).</div>`;
+  if(v.descontoPct>0)h+=`<div class="note">Já esperou <b>${v.minutos} min</b> desde que chegou. O restaurante deve dar-lhe um desconto de <b>${v.descontoPct}%</b>.</div>`;
   else h+=`<div class="meta">O restaurante tem até às <b>${esc((v.limite||'').slice(11))}</b> (${v.faltamMin} min) para servir sem penalização. Depois disso aplica-se um desconto automático.</div>`;
   if(o.delayNotice)h+=`<div class="meta" style="margin-top:6px">O restaurante avisou de mais ${o.delayNotice} min.</div>`;
   h+=`<div class="acts" style="margin-top:8px"><button class="btn sec" data-a="servido" data-v="${i}">Já foi servido</button>${v.desistir?`<button class="btn ghost" data-a="desistir" data-v="${i}">Já não quero (reembolso total)</button>`:''}</div>`;

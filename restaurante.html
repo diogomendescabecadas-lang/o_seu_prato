@@ -258,7 +258,7 @@ function invBlock(r){
 function svcBlock(r){
   const v=r.servico;if(!v)return '';
   const cor=v.descontoPct>0?'':'background:var(--surface2,#f4ece1);color:inherit';
-  return `<div class="alert" style="margin-top:6px;${cor}"><b>⏱ Tempo para servir</b> · cliente chegou às <b class="num">${esc((v.desde||'').slice(11))}</b>. ${v.descontoPct>0?`Atraso de <b class="num">${v.minutos} min</b>: desconto atual de <b class="num">${v.descontoPct}%</b> (15% por cada 10 min, máximo 50%). Ao servir, o desconto é aplicado automaticamente. O cliente pode desistir com reembolso total.`:v.faltamMin>0?`Tem <b class="num">${v.faltamMin} min</b> sem penalização (até às <b class="num">${esc((v.limite||'').slice(11))}</b>).`:'Passou o tempo sem penalização.'}
+  return `<div class="alert" style="margin-top:6px;${cor}"><b>⏱ Tempo para servir</b> · cliente chegou às <b class="num">${esc((v.desde||'').slice(11))}</b>. ${v.descontoPct>0?`Atraso de <b class="num">${v.minutos} min</b>: desconto atual de <b class="num">${v.descontoPct}%</b> (15% aos 10 min, 30% aos 20 min, 50% a partir dos 30 min). Ao servir, o desconto é aplicado automaticamente. O cliente pode desistir com reembolso total.`:v.faltamMin>0?`Tem <b class="num">${v.faltamMin} min</b> sem penalização (até às <b class="num">${esc((v.limite||'').slice(11))}</b>).`:'Passou o tempo sem penalização.'}
   ${v.descontoPct>0?'':`<div class="acts"><button class="btn sec" data-a="delay" data-v="${r.code}|5">Avisar cliente: +5 min</button><button class="btn sec" data-a="delay" data-v="${r.code}|10">Avisar cliente: +10 min</button></div>`}</div>`;
 }
 function payoutPanel(){
