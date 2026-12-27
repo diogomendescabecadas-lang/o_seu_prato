@@ -784,6 +784,8 @@ async function loadData(){
     }));
     R.length=0;R.push(...full);indexData();
     if(S.token){try{S.user=await OSP.get('/api/eu',S.token);S.points=S.user.points;await loadOrders()}catch(e){if(e.status===401){S.token='';OSP.store.set('osp_token','')}}}
+    // Modo de testes (ligado pela administração, 24 h): entra sem registo
+    try{const m=await OSP.get('/api/modo');S.testMode=!!m.teste;if(S.testMode&&!S.token){const r=await OSP.post('/api/clientes/teste',{});S.token=r.token;OSP.store.set('osp_token',r.token);S.user=await OSP.get('/api/eu',S.token);S.points=S.user.points}}catch(e){}
   }catch(e){S.err=e.message}
   S.loading=false;render();
 }

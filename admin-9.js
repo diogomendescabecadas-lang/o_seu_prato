@@ -42,7 +42,7 @@ function alertBanner(){
 function alertas(){
   if(!ON)return '<div class="empty">Os alertas aparecem aqui quando o serviço estiver ligado.</div>';
   const sev={critica:['Crítico','p-bad'],alta:['Alto','p-bad'],media:['Médio','']};
-  return `<p class="meta" style="margin-top:0">O sistema verifica de 5 em 5 minutos o comportamento dos clientes (rajadas de reservas, pagamentos falhados em série, cancelamentos e faltas repetidas, contas duplicadas, contas novas com valores altos) e se as contas batem certo (dinheiro recebido = comissão + acerto), se a comissão nunca desce dos 8%, se algum restaurante recebeu mais do que devia, e vigia reembolsos em excesso, NIB alterados, tentativas de forjar pagamentos e códigos errados. Alertas altos e críticos também seguem por email.</p>
+  return modoTestePanel()+`<p class="meta" style="margin-top:0">O sistema verifica de 5 em 5 minutos o comportamento dos clientes (rajadas de reservas, pagamentos falhados em série, cancelamentos e faltas repetidas, contas duplicadas, contas novas com valores altos) e se as contas batem certo (dinheiro recebido = comissão + acerto), se a comissão nunca desce dos 8%, se algum restaurante recebeu mais do que devia, e vigia reembolsos em excesso, NIB alterados, tentativas de forjar pagamentos e códigos errados. Alertas altos e críticos também seguem por email.</p>
   ${ALR.items.length?`<div class="grid">${ALR.items.map(a=>{const [l,c]=sev[a.severity]||['',''];return `<div class="panel" style="${a.resolved?'opacity:.55':''}"><div class="row"><div style="min-width:0"><h3 style="font-size:16px">${esc(ALK[a.kind]||a.kind)}</h3><div class="meta">${esc(a.at)}</div></div><span class="pill ${c}">${l}</span></div>
   <div class="meta" style="margin-top:8px;color:var(--ink)">${esc(a.detail)}</div>
   ${a.customerId?`<div class="meta" style="margin-top:6px">Cliente: <b>${esc(a.customerName||'#'+a.customerId)}</b> ${a.customerBlocked?'<span class="pill p-bad">Bloqueado</span>':''}</div>`:''}
@@ -73,7 +73,7 @@ function equipa(){
 
 
 /* Separador Vendedores: angariadores, vendas, comissões e pagamentos */
-let SELL=[];let APPR=null;
+let SELL=[];let APPR=null;let MODT={teste:false,ate:0};
 const SELST={pendente:'A aguardar aprovação',ativo:'Ativo',bloqueado:'Bloqueado'};
 const fdate=d=>d?String(d).split('-').reverse().join('/'):'—';
 function vendedores(){
@@ -108,4 +108,11 @@ function vdDetail(d){
   <div class="meta">Ganho: ${eur(d.totais.ganhoCents/100)} (comissões ${eur(d.totais.comissaoCents/100)} + bónus ${eur(d.totais.bonusCents/100)}) · pago: ${eur(d.totais.pagoCents/100)} · por pagar: ${eur(d.pagarCents/100)}</div>
   ${r||'<div class="empty">Sem restaurantes.</div>'}
   <div class="tbl"><table><thead><tr><th>Mês</th><th>Vendas</th><th>Comissão</th><th>Bónus</th><th>Total</th><th>Pagamento</th><th>Estado</th></tr></thead><tbody>${m}</tbody></table></div></div>`;
+}
+
+function modoTestePanel(){
+  const on=MODT.teste;const ate=on?new Date(MODT.ate).toLocaleString('pt-PT',{dateStyle:'short',timeStyle:'short'}):'';
+  return `<div class="panel" style="${on?'border:2px solid var(--terra)':''}"><h3>Modo de testes ${on?'· <span style="color:var(--terra)">LIGADO até '+esc(ate)+'</span>':'· desligado'}</h3>
+  <div class="meta">Enquanto está ligado (24 h, desliga sozinho): o cliente entra sem registo (conta de teste automática) e os restaurantes registados em modo rápido ficam logo ativos, com 6 pratos de exemplo, sem completar o formulário. Use só para testes: não deixe ligado com clientes reais.</div>
+  <div class="acts">${on?'<button class="btn danger" data-a="mtoff">Desligar modo de testes</button>':'<button class="btn ok" data-a="mton">Ligar modo de testes (24 h)</button>'}</div></div>`;
 }

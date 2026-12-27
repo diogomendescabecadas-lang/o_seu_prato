@@ -8,6 +8,7 @@ async function loadAll(first){
     AGT=await OSP.get('/api/admin/equipa',S.key).catch(()=>[]);
     SELL=await OSP.get('/api/admin/vendedores',S.key).catch(()=>[]);
     APPR=await OSP.get('/api/admin/avaliacoes-app',S.key).catch(()=>null);
+    MODT=await OSP.get('/api/admin/modo-teste',S.key).catch(()=>({teste:false,ate:0}));
     if(SELL.length){try{const x=await OSP.get('/api/admin/vendedores/'+SELL[0].id,S.key);SELL[0].regras=x.regras}catch(e){}}
     RGL=await OSP.get('/api/admin/regras',S.key).catch(()=>RGL);
     await loadMenu();
@@ -102,6 +103,7 @@ async function realAction(a,v,t){
       try{await OSP.post('/api/admin/restaurantes/'+MN.rid+'/pratos/'+v,{name:g('n').value,description:g('d').value,priceCents:OSP.toCents(p)},S.key);
         await OSP.post('/api/admin/restaurantes/'+MN.rid+'/pratos/'+v+'/trancar',{trancado:true},S.key);toast('Guardado e trancado')}catch(e){toast(e.message)}
       await loadAll();return true}
+    case 'mton':case 'mtoff':{try{MODT=await OSP.post('/api/admin/modo-teste',{ligar:a==='mton'},S.key);toast(a==='mton'?'Modo de testes ligado por 24 h':'Modo de testes desligado')}catch(e){toast(e.message)}render();return true}
     case 'vdopen':{try{S.vd={id:Number(v),data:await OSP.get('/api/admin/vendedores/'+v,S.key)}}catch(e){toast(e.message)}render();return true}
     case 'vdclose':S.vd=null;render();return true;
     case 'vdstate':{const [id,est]=v.split(':');const r=await run('/api/admin/vendedores/'+id+'/estado',{estado:est},est==='ativo'?'Vendedor ativo':'Vendedor bloqueado');if(r&&r.codigo)toast('Código do vendedor: '+r.codigo);render();return true}
