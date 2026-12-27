@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-PT">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Vendedores — O Seu Prato</title>
+<style>
+:root{--bg:#FBF1E3;--surface:#FFF9F0;--ink:#2E1F15;--muted:#6A5748;--line:#E6D3BB;--terra:#C0502D;--olive:#566A33;--olive-soft:#E3E8CF;--danger:#B3261E;--note:#FFF3C4}
+@media (prefers-color-scheme:dark){:root{--bg:#1B130D;--surface:#261A12;--ink:#F6E9D8;--muted:#B49C86;--line:#41301F;--terra:#E0714B;--olive:#A9BE78;--olive-soft:#323B1F;--danger:#FF8A80;--note:#4A3F18}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,'Segoe UI',sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:5}
+header b{font-size:18px}header span{margin-left:auto;display:flex;gap:10px;align-items:center;color:var(--muted);font-size:14px}
+main{max-width:760px;margin:0 auto;padding:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;min-width:0}
+h1,h2,h3{margin:0 0 8px}h1{font-size:24px}h2{font-size:19px}h3{font-size:16px}
+label{display:grid;gap:6px;font-weight:600;margin-bottom:12px}
+input[type=text],input[type=email],input[type=password],input[type=tel]{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px;min-height:46px;width:100%}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;background:var(--terra);color:#fff}
+button.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}button:disabled{opacity:.6}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{background:transparent;color:var(--muted);border:1.5px solid var(--line);flex:1}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.meta{color:var(--muted);font-size:14px}.err{color:var(--danger);font-weight:600;margin:8px 0}.okm{color:var(--olive);font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--olive-soft);color:var(--olive)}.pill.w{background:var(--note);color:var(--ink)}
+.rules{border:2px solid var(--terra);background:var(--note)}.rules h2{color:var(--ink)}.rules ol{margin:6px 0 0;padding-left:20px}.rules li{margin:7px 0}
+.big{font-size:30px;font-weight:800}.code{font-size:34px;font-weight:800;letter-spacing:4px;color:var(--terra);user-select:all}
+.grid{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--olive)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-size:12.5px}
+.row{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+input[type=checkbox]{width:22px;height:22px;margin-top:2px}.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:12px 0}
+</style></head>
+<body>
+<header><b>🍽 O Seu Prato · Vendedores</b><span id="hd"></span></header>
+<main id="app"></main>
+<script src="api.js"></script>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var eur=function(c){return (c/100).toLocaleString('pt-PT',{style:'currency',currency:'EUR'})};
+var fd=function(d){return d?String(d).slice(0,10).split('-').reverse().join('/'):'—'};
+var S={tab:'entrar',tok:'',d:null,err:'',busy:false,ok:''};
+try{S.tok=sessionStorage.getItem('osp_vtok')||''}catch(e){}
+
+function rulesBox(r){
+  r=r||{comissaoPct:30,vendasMax:1000,vendaMinCents:1500,bonusCents:5000,bonusVendas:250,bonusClientes:60,minimoPagamentoCents:5000,diaPagamento:15};
+  return '<div class="panel rules"><h2>Regras de comissão (leia com atenção)</h2><ol>'+
+  '<li><b>Quanto ganha:</b> '+r.comissaoPct+'% da margem líquida de cada pedido concluído. A margem é a comissão de 8% do restaurante (sem IVA) menos a taxa de cartão (estimada em 1,5% + 0,25 € por pagamento).</li>'+
+  '<li><b>Durante quanto tempo:</b> só nas primeiras <b>'+r.vendasMax+' vendas</b> de cada restaurante que angariar.</li>'+
+  '<li><b>O que conta como venda:</b> um pedido concluído e pago na aplicação de, no mínimo, <b>'+eur(r.vendaMinCents)+'</b>. Pedidos mais pequenos <b>vão somando</b> até chegarem a '+eur(r.vendaMinCents)+', e esse total vale uma venda.</li>'+
+  '<li><b>O que não conta:</b> cancelamentos, desistências, pedidos reembolsados e faltas de clientes.</li>'+
+  '<li><b>Bónus de angariação:</b> <b>'+eur(r.bonusCents)+'</b>, uma só vez por restaurante, quando chegar às <b>'+r.bonusVendas+' vendas</b> com pelo menos <b>'+r.bonusClientes+' clientes diferentes</b>.</li>'+
+  '<li><b>Quando recebe:</b> a comissão de cada mês é paga a <b>'+r.diaPagamento+' do mês seguinte</b>, por transferência para o IBAN que indicar. Se o total por pagar for inferior a '+eur(r.minimoPagamentoCents)+', acumula para o mês seguinte.</li>'+
+  '<li><b>Regras de honestidade:</b> pedidos feitos por si (mesmo email ou telemóvel) não contam. Contas suspeitas ficam retidas para análise. Não pode prometer descontos, exclusividade nem alterar a comissão do restaurante (8% + IVA).</li>'+
+  '<li><b>O que vê:</b> o nome, a cidade, a data de registo, os lugares e as vendas dos seus restaurantes. Nunca vê dados de clientes nem dados bancários ou financeiros dos restaurantes.</li>'+
+  '<li><b>Contrato:</b> estas condições serão formalizadas num contrato escrito. Os valores são calculados pelo servidor e podem ser verificados em cada restaurante.</li></ol></div>';
+}
+function head(){ $('#hd').innerHTML=S.d?('<span>'+esc(S.d.vendedor.nome)+'</span><button class="g" data-a="sair" style="min-height:36px">Sair</button>'):''; }
+function entrar(){
+  return '<div class="panel"><div class="tabs"><button data-a="tab" data-v="entrar" aria-pressed="'+(S.tab==='entrar')+'">Entrar</button><button data-a="tab" data-v="registo" aria-pressed="'+(S.tab==='registo')+'">Criar conta</button></div>'+
+  (S.tab==='entrar'?
+   '<label>Email<input id="e" type="email" autocomplete="username"></label><label>Password<input id="p" type="password" autocomplete="current-password"></label>'+
+   '<div class="err" role="alert">'+esc(S.err)+'</div><div class="okm">'+esc(S.ok)+'</div><button data-a="login" '+(S.busy?'disabled':'')+'>Entrar</button>'
+  :
+   '<p class="meta" style="margin-top:0">Registe-se como vendedor. A administração aprova o seu pedido e recebe um <b>código pessoal</b> para dar aos restaurantes.</p>'+
+   '<label>Nome completo<input id="n" type="text" autocomplete="name" maxlength="80"></label><label>Email<input id="e" type="email" autocomplete="email"></label>'+
+   '<label>Telemóvel<input id="t" type="tel" autocomplete="tel"></label><label>NIF<input id="nif" type="text" inputmode="numeric" maxlength="12"></label>'+
+   '<label>Password (10 ou mais caracteres, com letras e números)<input id="p" type="password" autocomplete="new-password"></label>'+
+   '<label class="chk"><input type="checkbox" id="c"><span>Li e aceito as regras de comissão abaixo e que os meus dados sejam tratados para gerir comissões e pagamentos.</span></label>'+
+   '<div class="err" role="alert">'+esc(S.err)+'</div><div class="okm">'+esc(S.ok)+'</div><button data-a="reg" '+(S.busy?'disabled':'')+'>Criar conta</button>')+'</div>'+rulesBox();
+}
+function bar(a,b){var p=Math.max(0,Math.min(100,Math.round(a*100/b)));return '<div class="bar"><i style="width:'+p+'%"></i></div>'}
+function painel(){
+  var d=S.d,v=d.vendedor,r=d.regras,pp=d.proximoPagamento,h='';
+  if(v.estado==='pendente')h+='<div class="panel" style="border-color:var(--terra)"><h2>⏳ A aguardar aprovação</h2><p class="meta" style="margin:0">A administração vai validar o seu registo. Depois recebe aqui o seu código de vendedor.</p></div>';
+  else h+='<div class="panel"><div class="meta">O seu código de vendedor</div><div class="code">'+esc(v.codigo||'—')+'</div><p class="meta" style="margin:6px 0 0">Dê este código ao restaurante: no registo, ele escreve-o no campo «Código do vendedor». Sem o código, a venda não fica associada a si.</p></div>';
+  h+='<div class="panel"><div class="meta">'+(pp.estimado?'Próximo pagamento (estimado, mês em curso)':'Próximo pagamento')+'</div><div class="big">'+eur(pp.valorCents)+'</div><div>a receber a <b>'+fd(pp.data)+'</b></div>'+
+    (pp.abaixoMinimo?'<p class="meta" style="margin:6px 0 0">Abaixo do mínimo de '+eur(r.minimoPagamentoCents)+': este valor acumula para o mês seguinte.</p>':'')+
+    (!v.ibanFim?'<p class="err" style="margin:6px 0 0">Indique o seu IBAN para poder receber.</p>':'')+'</div>';
+  h+='<div class="grid"><div class="panel"><div class="meta">Restaurantes</div><div class="big">'+d.totais.restaurantes+'</div></div><div class="panel"><div class="meta">Vendas efetivas</div><div class="big">'+d.totais.vendas+'</div></div>'+
+     '<div class="panel"><div class="meta">Ganho total</div><div class="big">'+eur(d.totais.ganhoCents)+'</div></div><div class="panel"><div class="meta">Já recebido</div><div class="big">'+eur(d.totais.pagoCents)+'</div></div></div>';
+  h+=rulesBox(r);
+  h+='<h2>Os meus restaurantes</h2>';
+  if(!d.restaurantes.length)h+='<div class="panel meta">Ainda não tem restaurantes. Quando um restaurante se registar com o seu código, aparece aqui.</div>';
+  d.restaurantes.forEach(function(x){
+    h+='<div class="panel"><div class="row"><h3>'+esc(x.nome)+'</h3><span class="pill '+(x.estado==='ativo'?'':'w')+'">'+(x.estado==='ativo'?'Ativo':x.estado==='pendente'?'A aguardar aprovação':esc(x.estado))+'</span></div>'+
+    '<div class="meta">'+esc(x.cidade||'—')+' · registado em '+fd(x.registadoEm)+' · '+(x.lugares?x.lugares+' lugares':'lugares por indicar')+(x.registoCompleto?'':' · <b>registo incompleto</b>')+'</div>'+
+    '<div style="margin-top:8px"><b>'+x.vendas+'</b> vendas efetivas de '+r.bonusVendas+' para o bónus'+bar(x.vendas,r.bonusVendas)+
+    '<b>'+x.clientes+'</b> clientes diferentes de '+r.bonusClientes+bar(x.clientes,r.bonusClientes)+'</div>'+
+    (x.bonusGanho?'<div class="okm">✅ Bónus de '+eur(r.bonusCents)+' ganho</div>':'<div>Para o bónus de <b>'+eur(r.bonusCents)+'</b> faltam <b>'+x.faltamVendas+'</b> vendas e <b>'+x.faltamClientes+'</b> clientes diferentes.</div>')+
+    '<div class="meta" style="margin-top:6px">Próxima venda: faltam '+eur(x.faltaParaProximaVendaCents)+' em pedidos pequenos · Comissão ganha neste restaurante: <b>'+eur(x.comissaoCents)+'</b>'+(x.atingiuLimite?' · já atingiu as '+r.vendasMax+' vendas com comissão':'')+'</div></div>';
+  });
+  h+='<h2>Comissões por mês</h2><div class="panel tbl"><table><thead><tr><th>Mês</th><th>Vendas</th><th>Comissão</th><th>Bónus</th><th>Total</th><th>Pagamento</th><th>Estado</th></tr></thead><tbody>'+
+    d.meses.map(function(m){return '<tr><td>'+esc(m.month)+'</td><td>'+m.vendas+'</td><td>'+eur(m.comissaoCents)+'</td><td>'+eur(m.bonusCents)+'</td><td><b>'+eur(m.totalCents)+'</b></td><td>'+fd(m.dataPagamento)+'</td><td>'+(m.estado==='pago'?'Pago':m.estado==='por_pagar'?'Por pagar':'Em curso')+'</td></tr>'}).join('')+'</tbody></table></div>';
+  h+='<div class="panel"><h3>Os meus dados para pagamento</h3><div class="meta" style="margin-bottom:8px">'+(v.ibanFim?'IBAN guardado, termina em <b>'+esc(v.ibanFim)+'</b> (titular: '+esc(v.titular||'')+'). Pode substituir:':'Ainda não indicou o IBAN.')+'</div>'+
+    '<label>Titular da conta<input id="ti" type="text" maxlength="100"></label><label>IBAN (PT50…)<input id="ib" type="text" autocomplete="off" maxlength="34"></label><div class="err" role="alert">'+esc(S.err)+'</div><div class="okm">'+esc(S.ok)+'</div><button data-a="iban">Guardar IBAN</button></div>';
+  return h;
+}
+function render(){ head(); $('#app').innerHTML=S.d?painel():entrar(); }
+function load(){
+  OSP.get('/api/vendedores/eu',S.tok).then(function(d){S.d=d;S.err='';render()}).catch(function(e){if(e.status===401){S.tok='';try{sessionStorage.removeItem('osp_vtok')}catch(x){}}S.d=null;render()});
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a'),v=b.getAttribute('data-v');
+  if(a==='tab'){S.tab=v;S.err='';S.ok='';render()}
+  else if(a==='login'){S.busy=true;S.err='';OSP.post('/api/vendedores/entrar',{email:$('#e').value.trim(),password:$('#p').value}).then(function(r){S.busy=false;S.tok=r.token;try{sessionStorage.setItem('osp_vtok',r.token)}catch(x){}load()}).catch(function(e){S.busy=false;S.err=e.message;render()});render()}
+  else if(a==='reg'){
+    if(!$('#c').checked){S.err='Tem de aceitar as regras.';render();return}
+    S.busy=true;S.err='';OSP.post('/api/vendedores',{nome:$('#n').value,email:$('#e').value,telemovel:$('#t').value,nif:$('#nif').value,password:$('#p').value,consentimento:true}).then(function(){S.busy=false;S.tab='entrar';S.err='';S.ok='Conta criada. Já pode entrar. A administração vai aprovar o seu registo e recebe aqui o seu código de vendedor.';render()}).catch(function(e){S.busy=false;S.err=e.message;render()});render()}
+  else if(a==='iban'){S.err='';S.ok='';OSP.post('/api/vendedores/banco',{titular:$('#ti').value,iban:$('#ib').value},S.tok).then(function(){S.ok='IBAN guardado.';load()}).catch(function(e){S.err=e.message;render()})}
+  else if(a==='sair'){OSP.post('/api/vendedores/sair',{},S.tok).catch(function(){});S.tok='';S.d=null;try{sessionStorage.removeItem('osp_vtok')}catch(x){}render()}
+});
+if(S.tok)load();else render();
+})();
+</script></body></html>

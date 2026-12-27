@@ -70,3 +70,42 @@ function equipa(){
   ${S.agp===a.id?`<label class="lbl" style="margin-top:8px">Código de segurança<input id="ag-pc" type="password" autocomplete="off"></label><div class="acts"><button class="btn ok" data-a="agperfilgo" data-v="${a.id}:${a.role==='resolucao'?0:1}">Confirmar</button><button class="btn" data-a="agperfilno">Cancelar</button></div>`:''}
   ${S.agr===a.id?`<label class="lbl" style="margin-top:8px">Código de segurança<input id="ag-rc" type="password" autocomplete="off"></label><div class="acts"><button class="btn ok" data-a="agresetgo" data-v="${a.id}">Confirmar</button><button class="btn" data-a="agresetno">Cancelar</button></div>`:''}</div>`).join('')}</div>`:'<div class="empty">Ainda não há ninguém na equipa.</div>'}`;
 }
+
+
+/* Separador Vendedores: angariadores, vendas, comissões e pagamentos */
+let SELL=[];
+const SELST={pendente:'A aguardar aprovação',ativo:'Ativo',bloqueado:'Bloqueado'};
+const fdate=d=>d?String(d).split('-').reverse().join('/'):'—';
+function vendedores(){
+  if(!ON)return '<div class="empty">Os vendedores ficam disponíveis quando o serviço estiver ligado.</div>';
+  const rg=(SELL[0]&&SELL[0].regras)||null;
+  const tmp=S.tmpSel?`<div class="panel" style="border-color:var(--terra)"><b>Password temporária de ${esc(S.tmpSel.nome)}</b><div style="font-size:20px;font-weight:800;margin:6px 0;user-select:all">${esc(S.tmpSel.pw)}</div><div class="meta">Entregue-a só ao vendedor. Não volta a ser mostrada.</div><div class="acts"><button class="btn" data-a="vdtmpok">Já copiei</button></div></div>`:'';
+  const det=S.vd&&S.vd.data?vdDetail(S.vd.data):'';
+  const iban=S.vdi?`<div class="panel" style="border-color:var(--terra)"><b>IBAN de ${esc(S.vdi.nome)}</b><div style="font-size:17px;font-weight:700;margin:6px 0;user-select:all">${esc(S.vdi.iban||'Ainda não indicou')}</div><div class="meta">Titular: ${esc(S.vdi.titular||'—')}</div><div class="acts"><button class="btn" data-a="vdibanno">Fechar</button></div></div>`:'';
+  const rows=SELL.map(v=>`<div class="panel"><div class="row"><div style="min-width:0"><h3 style="font-size:17px">${esc(v.nome)} <span class="pill" style="background:var(--surface2)">${SELST[v.estado]||v.estado}</span></h3>
+    <div class="meta">${esc(v.email)} · ${esc(v.telemovel||'')}<br>Código: <b>${esc(v.codigo||'—')}</b> · registado em ${esc(String(v.registadoEm||'').slice(0,10))} · IBAN: ${v.ibanFim?'…'+esc(v.ibanFim):'<b>não indicado</b>'}</div></div></div>
+    <div class="tiles" style="margin-top:8px"><div class="panel"><div class="meta">Restaurantes</div><b>${v.restaurantes}</b></div><div class="panel"><div class="meta">Vendas</div><b>${v.vendas}</b></div><div class="panel"><div class="meta">Ganho total</div><b>${eur(v.ganhoCents/100)}</b></div><div class="panel"><div class="meta">Por pagar</div><b>${eur(v.pagarCents/100)}</b></div></div>
+    <div class="meta">Próximo pagamento: <b>${fdate(v.proximoPagamento.data)}</b> · ${eur(v.proximoPagamento.valorCents/100)}${v.proximoPagamento.estimado?' (em curso)':''}${v.proximoPagamento.abaixoMinimo?' · abaixo do mínimo, acumula':''}</div>
+    <div class="acts"><button class="btn" data-a="vdopen" data-v="${v.id}">Ver detalhe</button>
+    ${v.estado!=='ativo'?`<button class="btn ok" data-a="vdstate" data-v="${v.id}:ativo">${v.estado==='pendente'?'Aprovar':'Reativar'}</button>`:`<button class="btn danger" data-a="vdstate" data-v="${v.id}:bloqueado">Bloquear</button>`}
+    <button class="btn sec" data-a="vdpay" data-v="${v.id}">Marcar pago (${eur(v.pagarCents/100)})</button>
+    <button class="btn sec" data-a="vdiban" data-v="${v.id}">Ver IBAN</button><button class="btn sec" data-a="vdreset" data-v="${v.id}">Nova password</button></div></div>`).join('');
+  const code=(S.vdNeedCode)?`<div class="panel"><b>Código de segurança</b><label class="lbl">Introduza o código<input id="vd-c" type="password" autocomplete="off"></label><div class="acts"><button class="btn ok" data-a="vdcodego">Confirmar</button><button class="btn sec" data-a="vdcodeno">Cancelar</button></div></div>`:'';
+  const opts=RS.filter(r=>!r.test).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}${r.seller?' — vendedor: '+esc(r.seller):''}</option>`).join('');
+  return `<p class="meta" style="margin-top:0">Os vendedores entram em <b>oseuprato.pt/vendedor.html</b>. Cada vendedor só vê os seus restaurantes, sem dados de clientes nem bancários dos restaurantes. A comissão é calculada pelo servidor a partir do livro de contas.</p>
+  ${rg?`<div class="panel"><h3>Regras em vigor</h3><div class="meta">${rg.comissaoPct}% da margem líquida (comissão 8% menos taxa de cartão estimada ${String(rg.taxaCartaoPct).replace('.',',')}% + ${eur(rg.taxaCartaoFixaCents/100)}) · primeiras ${rg.vendasMax} vendas de cada restaurante · venda = ${eur(rg.vendaMinCents/100)} (pedidos menores somam) · bónus de ${eur(rg.bonusCents/100)} às ${rg.bonusVendas} vendas com ${rg.bonusClientes} clientes diferentes · pagamento a ${rg.diaPagamento} do mês seguinte, mínimo ${eur(rg.minimoPagamentoCents/100)}.</div></div>`:''}
+  ${tmp}${iban}${code}${det}
+  <h2 class="sec">Vendedores (${SELL.length})</h2>${SELL.length?rows:'<div class="empty">Ainda não há vendedores registados.</div>'}
+  <div class="panel"><h3>Associar restaurante a um vendedor</h3><div class="meta">Normalmente o restaurante indica o código no registo. Aqui pode corrigir ou associar. Deixe o código vazio para remover. Fica registado nos alertas.</div>
+  <label class="lbl">Restaurante<select id="vd-r">${opts}</select></label><label class="lbl">Código do vendedor<input id="vd-k" maxlength="10" autocomplete="off"></label>
+  <div class="acts"><button class="btn ok" data-a="vdassign">Guardar</button></div></div>`;
+}
+function vdDetail(d){
+  const m=d.meses.map(x=>`<tr><td>${esc(x.month)}</td><td>${x.vendas}</td><td>${eur(x.comissaoCents/100)}</td><td>${eur(x.bonusCents/100)}</td><td>${eur(x.totalCents/100)}</td><td>${fdate(x.dataPagamento)}</td><td>${x.estado==='pago'?'Pago':x.estado==='por_pagar'?'Por pagar':'Em curso'}</td></tr>`).join('');
+  const r=d.restaurantes.map(x=>`<div class="panel"><b>${esc(x.nome)}</b> <span class="meta">${esc(x.cidade||'—')} · registado em ${esc(String(x.registadoEm||'—').slice(0,10))} · ${x.lugares?x.lugares+' lugares':'lugares por indicar'} · ${esc(x.estado)}${x.registoCompleto?'':' · registo incompleto'}</span>
+    <div class="meta">Vendas: <b>${x.vendas}</b> · clientes diferentes: <b>${x.clientes}</b> · comissão: <b>${eur(x.comissaoCents/100)}</b> · ${x.bonusGanho?'bónus ganho ('+esc(x.bonusMes)+')':'faltam '+x.faltamVendas+' vendas e '+x.faltamClientes+' clientes para o bónus'}</div></div>`).join('');
+  return `<div class="panel" style="border-color:var(--terra)"><div class="row"><h3 style="font-size:18px">${esc(d.vendedor.nome)} — detalhe</h3><button class="btn sec" data-a="vdclose">Fechar</button></div>
+  <div class="meta">Ganho: ${eur(d.totais.ganhoCents/100)} (comissões ${eur(d.totais.comissaoCents/100)} + bónus ${eur(d.totais.bonusCents/100)}) · pago: ${eur(d.totais.pagoCents/100)} · por pagar: ${eur(d.pagarCents/100)}</div>
+  ${r||'<div class="empty">Sem restaurantes.</div>'}
+  <div class="tbl"><table><thead><tr><th>Mês</th><th>Vendas</th><th>Comissão</th><th>Bónus</th><th>Total</th><th>Pagamento</th><th>Estado</th></tr></thead><tbody>${m}</tbody></table></div></div>`;
+}

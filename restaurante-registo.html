@@ -48,6 +48,7 @@ button[disabled]{opacity:.6}
     <label>Cidade<input type="text" name="cidade" autocomplete="address-level2" maxlength="60"></label>
     <label>Telefone do restaurante<input type="tel" name="telefone" autocomplete="tel" inputmode="tel"></label>
     <label>NIF do restaurante<input type="text" name="nif" autocomplete="off" inputmode="numeric" maxlength="9"></label>
+    <label>Código do vendedor (opcional)<input type="text" name="vendedor" autocomplete="off" maxlength="10" placeholder="Só se um vendedor o ajudou"></label>
     <label>Email do restaurante<input type="email" name="email" autocomplete="email" inputmode="email" maxlength="150"></label>
     <label>Password <small>8 ou mais caracteres, com letras e números</small><input type="password" name="password" autocomplete="new-password" maxlength="72"></label>
     <label class="check"><input type="checkbox" name="consentimento"><span>Aceito que os dados indicados sejam guardados pelo O Seu Prato para gerir esta conta (ver <a href="privacidade.html">Privacidade</a>).</span></label>
@@ -74,7 +75,7 @@ f.addEventListener('submit',function(e){
   if(!f.consentimento.checked){show('Para continuar, aceite a caixa de consentimento.','err');return}
   if(!OSP.on){show('O serviço ainda não está ligado. Volte mais tarde.','err');return}
   b.disabled=true;b.textContent='A criar…';
-  OSP.post('/api/restaurantes/teste',{nome:v('nome'),morada:v('morada'),cidade:v('cidade'),telefone:v('telefone'),nif:v('nif').replace(/\\D/g,''),email:v('email').toLowerCase(),password:pw,consentimento:true,_gotcha:v('site')||undefined})
+  OSP.post('/api/restaurantes/teste',{nome:v('nome'),morada:v('morada'),cidade:v('cidade'),telefone:v('telefone'),nif:v('nif').replace(/\\D/g,''),email:v('email').toLowerCase(),password:pw,consentimento:true,codigoVendedor:v('vendedor').toUpperCase()||undefined,_gotcha:v('site')||undefined})
     .then(function(){return OSP.post('/api/restaurante/entrar',{email:v('email').toLowerCase(),password:pw})})
     .then(function(r){OSP.store.set('osp_rkey',r.token);location.href='restaurante.html'})
     .catch(function(e){show(e.message||'Não foi possível criar. Tente outra vez.','err');b.disabled=false;b.textContent='Criar conta e entrar'});

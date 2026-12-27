@@ -6,11 +6,13 @@ async function loadAll(first){
     ADSL=await OSP.get('/api/admin/publicidade',S.key).catch(()=>[]);
     ALR=await OSP.get('/api/admin/alertas',S.key).catch(()=>ALR);
     AGT=await OSP.get('/api/admin/equipa',S.key).catch(()=>[]);
+    SELL=await OSP.get('/api/admin/vendedores',S.key).catch(()=>[]);
+    if(SELL.length){try{const x=await OSP.get('/api/admin/vendedores/'+SELL[0].id,S.key);SELL[0].regras=x.regras}catch(e){}}
     RGL=await OSP.get('/api/admin/regras',S.key).catch(()=>RGL);
     await loadMenu();
     const [rs,cl,rv,sum,pre]=await Promise.all([OSP.get('/api/admin/restaurantes',S.key),OSP.get('/api/admin/clientes',S.key),OSP.get('/api/admin/reservas',S.key),OSP.get('/api/admin/resumo',S.key),OSP.get('/api/admin/preregistos',S.key)]);
     S.sum=sum;PRE=pre;ACC=await OSP.get('/api/admin/acessos',S.key).catch(()=>[]);
-    RS=rs.map(r=>({id:r.id,name:r.name,city:r.city||'—',cuisine:r.cuisine||'—',contact:r.contact,st:RST[r.status],rate:r.ratePct,gmv:r.grossCents/100,res:r.bookings,rating:0,
+    RS=rs.map(r=>({id:r.id,seller:r.vendedor||'',name:r.name,city:r.city||'—',cuisine:r.cuisine||'—',contact:r.contact,st:RST[r.status],rate:r.ratePct,gmv:r.grossCents/100,res:r.bookings,rating:0,
       held:r.heldCents/100,risk:r.risk,noShows:r.noShows,noShowRate:r.noShowRatePct,lost:r.disputesLost,paid:r.owedCents<=0,bank:r.bankStatus,test:!!r.testMode,last4:r.bankLast4,why:r.statusNote,comm:r.commissionCents/100,due:r.owedCents/100,paidOut:r.paidOutCents/100,every:r.payoutEvery,unpaid:r.unpaidOrders,fee:r.payoutFeeCents/100}));
     CL=cl.map(c=>({id:c.id,name:c.name,mail:c.email,city:'—',res:c.bookings,spent:c.spentCents/100,pts:c.points,noshow:c.noShows,since:String(c.since).slice(0,7),consent:c.consentAt,st:c.blocked?'bloqueado':'ativo'}));
     RES=rv.map(b=>{const pay=['pendente_pagamento'].includes(b.status)?'pendente':b.status==='expirada'?'falhado':b.refundedCents>0?'reembolsado':'pago';
@@ -99,6 +101,19 @@ async function realAction(a,v,t){
       try{await OSP.post('/api/admin/restaurantes/'+MN.rid+'/pratos/'+v,{name:g('n').value,description:g('d').value,priceCents:OSP.toCents(p)},S.key);
         await OSP.post('/api/admin/restaurantes/'+MN.rid+'/pratos/'+v+'/trancar',{trancado:true},S.key);toast('Guardado e trancado')}catch(e){toast(e.message)}
       await loadAll();return true}
+    case 'vdopen':{try{S.vd={id:Number(v),data:await OSP.get('/api/admin/vendedores/'+v,S.key)}}catch(e){toast(e.message)}render();return true}
+    case 'vdclose':S.vd=null;render();return true;
+    case 'vdstate':{const [id,est]=v.split(':');const r=await run('/api/admin/vendedores/'+id+'/estado',{estado:est},est==='ativo'?'Vendedor ativo':'Vendedor bloqueado');if(r&&r.codigo)toast('Código do vendedor: '+r.codigo);render();return true}
+    case 'vdpay':{const r=await run('/api/admin/vendedores/'+v+'/pagar',{},'Pagamento registado');render();return true}
+    case 'vdiban':case 'vdreset':S.vdNeedCode={a,id:Number(v)};render();return true;
+    case 'vdcodeno':S.vdNeedCode=null;render();return true;
+    case 'vdcodego':{const c=($('#vd-c')||{}).value||'';if(!c){toast('Introduza o código de segurança.');return true}const n=S.vdNeedCode;
+      try{const sv=SELL.find(x=>x.id===n.id);if(n.a==='vdiban'){const r=await OSP.post('/api/admin/vendedores/'+n.id+'/iban',{codigo:c},S.key);S.vdi={nome:sv?sv.nome:'',iban:r.iban,titular:r.titular}}
+        else{const r=await OSP.post('/api/admin/vendedores/'+n.id+'/reset',{codigo:c},S.key);S.tmpSel={nome:sv?sv.nome:'',pw:r.passwordTemporaria}}
+        S.vdNeedCode=null}catch(e){toast(e.message)}render();return true}
+    case 'vdibanno':S.vdi=null;render();return true;
+    case 'vdtmpok':S.tmpSel=null;render();return true;
+    case 'vdassign':{const rid=($('#vd-r')||{}).value,k=($('#vd-k')||{}).value||'';if(!rid){toast('Escolha o restaurante.');return true}await run('/api/admin/restaurantes/'+encodeURIComponent(rid)+'/vendedor',{codigo:k},k.trim()?'Restaurante associado':'Vendedor removido');render();return true}
     case 'logout':OSP.post('/api/admin/2fa/sair',{},S.key).catch(()=>{});S.key='';OSP.store.set('osp_akey','');render();return true;
   }
   return false;
@@ -106,7 +121,7 @@ async function realAction(a,v,t){
 function render(){
   if(ON&&!S.key){$('#app').innerHTML=loginView();return}
   if(ON&&S.loading){$('#app').innerHTML='<main><div class="empty">A carregar…</div></main>';return}
-  const body={geral,rest,cli,res,disp,pag,com,menus,apoio,pub,alertas,equipa,rel}[S.tab]();
+  const body={geral,rest,cli,res,disp,pag,com,menus,apoio,pub,alertas,equipa,vend:vendedores,rel}[S.tab]();
   $('#app').innerHTML=header()+alertBanner()+`<main>${body}</main>`;
   const q=$('#q');if(q)q.addEventListener('input',e=>{S.q=e.target.value;const t=S.q.trim().toLowerCase();$('#cl').innerHTML=cliList(CL.filter(c=>!t||(c.name+c.city).toLowerCase().includes(t)))});
 }
