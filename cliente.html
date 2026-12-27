@@ -1085,7 +1085,9 @@ async function confirmReal(){
   try{
     const b=await OSP.post('/api/reservas',{restaurantId:r.id,date:OSP.isoDate(ds[S.date]),time:S.time,party:S.take?1:S.party,note:S.note,method:S.method,preparar:S.take?'hora':S.prep,...(S.take?{tipo:'takeaway'}:{}),lines},S.token);
     try{await OSP.post('/api/dev/pagar',{ref:b.payment.ref},S.token)}
-    catch(e){if(e.status===404)toast('Pagamento real ainda não ligado: a reserva fica por pagar durante 10 minutos');else throw e}
+    catch(e){if(e.status===404){
+      let ok=false;try{await OSP.post('/api/testes/pagar',{ref:b.payment.ref},S.token);ok=true;toast('Modo de testes: pagamento simulado')}catch(x){}
+      if(!ok)toast('Pagamento real ainda não ligado: a reserva fica por pagar durante 10 minutos')}else throw e}
     await loadOrders();S.cur=Math.max(0,S.orders.findIndex(o=>o.id===b.id));
     S.user=await OSP.get('/api/eu',S.token);S.points=S.user.points;
     S.cart={};S.dn={};S.time=null;S.note='';S.prep='hora';S.slotsList={};S.busy=false;S.splitDone=S.pendingSplit;S.pendingSplit=null;S.split={on:false,n:2,phones:[]};go('done');
