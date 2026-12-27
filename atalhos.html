@@ -28,7 +28,7 @@ function render(){
    '<a class="b" href="admin.html">Administração</a>'+
    '<button data-a="cliente">Área do cliente</button><button data-a="restaurante">Área do restaurante</button><button data-a="apoio">Equipa de apoio</button><button data-a="vendedor">Área do vendedor</button>'+
    '<button data-a="sair" style="background:transparent;color:var(--ink);border:1.5px solid var(--line)">Esquecer a chave neste aparelho</button>'+
-   '<p class="meta">As contas de atalho são de demonstração: o restaurante de atalho não aparece aos clientes e o cliente de atalho é só para si. Cada abertura fica registada nos alertas.</p></div>';
+   '<p class="meta">As contas de atalho são de demonstração: o restaurante de atalho não aparece aos clientes e o cliente de atalho é só para si. Cada abertura fica registada nos alertas. Para ver pedidos no restaurante: abra primeiro o atalho do cliente, faça uma reserva no «Restaurante de atalho» e depois abra o atalho do restaurante.</p></div>';
 }
 function check(){var k=$('#k').value.trim();if(!k)return;busy=true;err='';render();
   OSP.get('/api/admin/resumo',k).then(function(){key=k;OSP.store.set('osp_akey',k);busy=false;render()}).catch(function(e){busy=false;err=e.status===401?'Chave incorreta (ou falta a verificação por email na administração).':e.message;render()})}
