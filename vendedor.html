@@ -40,6 +40,19 @@ var eur=function(c){return (c/100).toLocaleString('pt-PT',{style:'currency',curr
 var fd=function(d){return d?String(d).slice(0,10).split('-').reverse().join('/'):'—'};
 var S={tab:'entrar',tok:'',d:null,err:'',busy:false,ok:''};
 try{S.tok=sessionStorage.getItem('osp_vtok')||''}catch(e){}
+var DEMO=/[?&]demo=1/.test(location.search);
+function demoData(){
+  var R={comissaoPct:30,vendasMax:1000,vendaMinCents:1500,bonusCents:5000,bonusVendas:250,bonusClientes:60,minimoPagamentoCents:5000,diaPagamento:15};
+  return {vendedor:{nome:'Vendedor de Exemplo',estado:'ativo',codigo:'VEXEMP',ibanFim:'0154',titular:'Vendedor de Exemplo'},regras:R,
+    restaurantes:[
+      {nome:'Tasca do Mar',cidade:'Porto',estado:'ativo',registoCompleto:true,registadoEm:'2026-10-03 11:20',lugares:32,vendas:187,clientes:74,faltaParaProximaVendaCents:600,comissaoCents:4120,bonusGanho:false,faltamVendas:63,faltamClientes:0,atingiuLimite:false},
+      {nome:'Casa Alecrim',cidade:'Lisboa',estado:'ativo',registoCompleto:true,registadoEm:'2026-09-14 09:05',lugares:48,vendas:262,clientes:91,faltaParaProximaVendaCents:1500,comissaoCents:6310,bonusGanho:true,bonusMes:'2026-12',faltamVendas:0,faltamClientes:0,atingiuLimite:false},
+      {nome:'Cantina Nova',cidade:'Braga',estado:'pendente',registoCompleto:false,registadoEm:'2026-12-20 16:40',lugares:null,vendas:0,clientes:0,faltaParaProximaVendaCents:1500,comissaoCents:0,bonusGanho:false,faltamVendas:250,faltamClientes:60,atingiuLimite:false}],
+    meses:[{month:'2027-01',vendas:34,comissaoCents:780,bonusCents:0,dataPagamento:'2027-02-15',estado:'em_curso'},{month:'2026-12',vendas:210,comissaoCents:4620,bonusCents:5000,dataPagamento:'2027-01-15',estado:'por_pagar'},{month:'2026-11',vendas:150,comissaoCents:3300,bonusCents:0,dataPagamento:'2026-12-15',estado:'pago'}].map(function(m){m.totalCents=m.comissaoCents+m.bonusCents;return m}),
+    proximoPagamento:{data:'2027-01-15',valorCents:9620,abaixoMinimo:false,estimado:false},
+    totais:{restaurantes:3,vendas:449,ganhoCents:18730,pagoCents:3300}};
+}
+
 
 function rulesBox(r){
   r=r||{comissaoPct:30,vendasMax:1000,vendaMinCents:1500,bonusCents:5000,bonusVendas:250,bonusClientes:60,minimoPagamentoCents:5000,diaPagamento:15};
@@ -70,7 +83,7 @@ function entrar(){
 }
 function bar(a,b){var p=Math.max(0,Math.min(100,Math.round(a*100/b)));return '<div class="bar"><i style="width:'+p+'%"></i></div>'}
 function painel(){
-  var d=S.d,v=d.vendedor,r=d.regras,pp=d.proximoPagamento,h='';
+  var d=S.d,v=d.vendedor,r=d.regras,pp=d.proximoPagamento,h=DEMO?'<div class="panel" style="background:var(--note)"><b>Modo demonstração</b> — dados de exemplo, nada é guardado. <a href="vendedor.html" style="color:var(--terra)">Entrar com a minha conta</a></div>':'';
   if(v.estado==='pendente')h+='<div class="panel" style="border-color:var(--terra)"><h2>⏳ A aguardar aprovação</h2><p class="meta" style="margin:0">A administração vai validar o seu registo. Depois recebe aqui o seu código de vendedor.</p></div>';
   else h+='<div class="panel"><div class="meta">O seu código de vendedor</div><div class="code">'+esc(v.codigo||'—')+'</div><p class="meta" style="margin:6px 0 0">Dê este código ao restaurante: no registo, ele escreve-o no campo «Código do vendedor». Sem o código, a venda não fica associada a si.</p></div>';
   h+='<div class="panel"><div class="meta">'+(pp.estimado?'Próximo pagamento (estimado, mês em curso)':'Próximo pagamento')+'</div><div class="big">'+eur(pp.valorCents)+'</div><div>a receber a <b>'+fd(pp.data)+'</b></div>'+
@@ -95,7 +108,7 @@ function painel(){
     '<label>Titular da conta<input id="ti" type="text" maxlength="100"></label><label>IBAN (PT50…)<input id="ib" type="text" autocomplete="off" maxlength="34"></label><div class="err" role="alert">'+esc(S.err)+'</div><div class="okm">'+esc(S.ok)+'</div><button data-a="iban">Guardar IBAN</button></div>';
   return h;
 }
-function render(){ head(); $('#app').innerHTML=S.d?painel():entrar(); }
+function render(){ head(); if(DEMO&&!S.d)S.d=demoData(); $('#app').innerHTML=S.d?painel():entrar(); }
 function load(){
   OSP.get('/api/vendedores/eu',S.tok).then(function(d){S.d=d;S.err='';render()}).catch(function(e){if(e.status===401){S.tok='';try{sessionStorage.removeItem('osp_vtok')}catch(x){}}S.d=null;render()});
 }
@@ -106,9 +119,11 @@ document.addEventListener('click',function(ev){
   else if(a==='reg'){
     if(!$('#c').checked){S.err='Tem de aceitar as regras.';render();return}
     S.busy=true;S.err='';OSP.post('/api/vendedores',{nome:$('#n').value,email:$('#e').value,telemovel:$('#t').value,nif:$('#nif').value,password:$('#p').value,consentimento:true}).then(function(){S.busy=false;S.tab='entrar';S.err='';S.ok='Conta criada. Já pode entrar. A administração vai aprovar o seu registo e recebe aqui o seu código de vendedor.';render()}).catch(function(e){S.busy=false;S.err=e.message;render()});render()}
+  else if(a==='iban'&&DEMO){S.ok='Em modo demonstração nada é guardado.';render()}
   else if(a==='iban'){S.err='';S.ok='';OSP.post('/api/vendedores/banco',{titular:$('#ti').value,iban:$('#ib').value},S.tok).then(function(){S.ok='IBAN guardado.';load()}).catch(function(e){S.err=e.message;render()})}
+  else if(a==='sair'&&DEMO){location.href='vendedor.html'}
   else if(a==='sair'){OSP.post('/api/vendedores/sair',{},S.tok).catch(function(){});S.tok='';S.d=null;try{sessionStorage.removeItem('osp_vtok')}catch(x){}render()}
 });
-if(S.tok)load();else render();
+if(S.tok&&!DEMO)load();else render();
 })();
 </script></body></html>
