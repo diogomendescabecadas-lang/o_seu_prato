@@ -926,7 +926,39 @@ async function kitPoll(){
   if(S.screen==='orders'&&!(ae&&['INPUT','TEXTAREA'].includes(ae.tagName)))render();
 }
 setInterval(kitPoll,15000);
-async function loadOrders(){const l=await OSP.get('/api/reservas',S.token);S.orders=l.map(mapOrder);kitCheck()}
+function showAppRate(){
+  if(document.getElementById('apprate'))return;
+  const d=document.createElement('div');d.id='apprate';
+  d.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div role="dialog" aria-modal="true" aria-labelledby="ar-t" style="background:var(--surface,#FFF9F0);color:var(--ink,#2E1F15);border-radius:18px;padding:22px;max-width:380px;width:100%;text-align:center">'+
+   '<h2 id="ar-t" style="margin:0 0 6px;font-size:20px">Está a gostar do O Seu Prato?</h2><p style="margin:0 0 14px;color:var(--muted,#6A5748)">Diga-nos como foi usar a aplicação. Toque nas estrelas.</p>'+
+   '<div id="ar-s" style="display:flex;justify-content:center;gap:6px;margin-bottom:10px" aria-label="Avaliação de 1 a 5 estrelas"></div>'+
+   '<div id="ar-l" style="min-height:22px;font-weight:700;margin-bottom:8px"></div>'+
+   '<textarea id="ar-c" maxlength="500" rows="2" placeholder="Quer deixar um comentário? (opcional)" style="width:100%;font:inherit;color:inherit;background:var(--bg,#FBF1E3);border:1.5px solid var(--line,#E6D3BB);border-radius:10px;padding:10px;margin-bottom:12px;display:none"></textarea>'+
+   '<div id="ar-e" style="color:#B3261E;min-height:18px"></div>'+
+   '<button id="ar-ok" disabled style="width:100%;min-height:46px;border:0;border-radius:12px;font:inherit;font-weight:700;background:var(--terra,#C0502D);color:#fff;opacity:.5">Enviar</button>'+
+   '<button id="ar-no" style="width:100%;min-height:40px;border:0;background:transparent;font:inherit;color:var(--muted,#6A5748);margin-top:6px">Agora não</button></div>';
+  document.body.appendChild(d);
+  const names=['Muito fraca','Fraca','Boa','Muito boa','Excelente'];let sel=0,hov=0;
+  const box=d.querySelector('#ar-s');const btns=[];
+  function paint(){const n=hov||sel;btns.forEach(function(b,k){const on=k<n;b.textContent=on?'★':'☆';b.style.color=on?'var(--ink,#2E1F15)':'#B9AA9A'})}
+  for(let i=1;i<=5;i++){const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',i+(i===1?' estrela':' estrelas'));
+    b.style.cssText='border:0;background:transparent;cursor:pointer;font-size:40px;line-height:1;padding:2px;min-height:48px;min-width:44px';
+    b.onmouseenter=function(){hov=i;paint()};b.onmouseleave=function(){hov=0;paint()};
+    b.onclick=function(){sel=i;hov=0;paint();d.querySelector('#ar-l').textContent=names[i-1];d.querySelector('#ar-c').style.display='block';const o=d.querySelector('#ar-ok');o.disabled=false;o.style.opacity=1};
+    btns.push(b);box.appendChild(b)}
+  paint();
+  const close=function(){d.remove()};
+  d.querySelector('#ar-no').onclick=function(){OSP.post('/api/app/avaliacao',{adiar:true},S.token).catch(function(){});close()};
+  d.querySelector('#ar-ok').onclick=function(){const o=this;o.disabled=true;OSP.post('/api/app/avaliacao',{estrelas:sel,comentario:d.querySelector('#ar-c').value},S.token).then(function(){close();toast('Obrigado pela sua avaliação!')}).catch(function(e){o.disabled=false;d.querySelector('#ar-e').textContent=e.message})};
+}
+async function checkAppRate(){
+  if(!ON||!S.token||S.appAsked)return;
+  if(S.orders.filter(o=>o.raw==='concluida').length<3)return;
+  S.appAsked=true;
+  try{const u=await OSP.get('/api/eu',S.token);if(u.pedirAvaliacaoApp)showAppRate()}catch(e){S.appAsked=false}
+}
+async function loadOrders(){const l=await OSP.get('/api/reservas',S.token);S.orders=l.map(mapOrder);kitCheck();checkAppRate()}
 OSPClock.onFlip=()=>{if(ON&&S.orders&&S.orders.length)loadOrders().then(render).catch(()=>{})};
 function go(s){S.screen=s;window.scrollTo(0,0);render()}
 

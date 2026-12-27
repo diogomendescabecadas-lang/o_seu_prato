@@ -22,10 +22,15 @@ function rest(){
    r.st==='ativo'?`<label class="lbl" style="flex-direction:row;align-items:center;gap:8px">Comissão <input type="number" min="0" max="30" step="0.5" value="${r.rate}" data-rate="${r.id}" aria-label="Comissão de ${esc(r.name)}"> %</label>${confirmBtn('sp'+r.id,'Suspender','suspend',r.id)}`:
    `<button class="btn" data-a="reactivate" data-v="${r.id}">Reativar</button>`}</div></div>`}).join('')}</div>`;
 }
+function appRatingsPanel(){
+  const a=typeof APPR!=='undefined'?APPR:null;if(!ON||!a)return '';
+  const st=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+  return `<div class="panel"><h3>Satisfação da aplicação</h3>${a.total?`<div class="big" style="font-size:26px;font-weight:800">${String(a.media).replace('.',',')} ★ <span class="meta" style="font-size:14px;font-weight:400">de ${a.total} avaliações</span></div><div class="meta">${[5,4,3,2,1].map(n=>`${n}★: ${a.distribuicao[n-1]}`).join(' · ')}</div>${a.recentes.filter(r=>r.comentario).slice(0,5).map(r=>`<div style="margin-top:6px"><b>${st(r.estrelas)}</b> ${esc(r.cliente)} <span class="meta">${esc(String(r.em).slice(0,10))}</span><br>${esc(r.comentario)}</div>`).join('')}`:'<div class="meta">Ainda sem avaliações. O pedido aparece ao cliente no fim do 3.º pedido concluído.</div>'}</div>`;
+}
 function cli(){
   const q=S.q.trim().toLowerCase();
   const l=CL.filter(c=>!q||(c.name+c.city).toLowerCase().includes(q));
-  const pre=ON&&PRE.length?`<h2 class="sec">Pré-registos (${PRE.length})</h2><div class="panel tbl"><table><thead><tr><th>Nome</th><th>Email</th><th>Telemóvel</th><th>Restaurante</th></tr></thead><tbody>${PRE.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.email)}</td><td>${esc(p.telemovel||'')}</td><td>${esc(p.restaurante||'')}</td></tr>`).join('')}</tbody></table></div><h2 class="sec">Contas</h2>`:'';
+  const pre=appRatingsPanel()+(ON&&PRE.length?`<h2 class="sec">Pré-registos (${PRE.length})</h2><div class="panel tbl"><table><thead><tr><th>Nome</th><th>Email</th><th>Telemóvel</th><th>Restaurante</th></tr></thead><tbody>${PRE.map(p=>`<tr><td>${esc(p.nome)}</td><td>${esc(p.email)}</td><td>${esc(p.telemovel||'')}</td><td>${esc(p.restaurante||'')}</td></tr>`).join('')}</tbody></table></div><h2 class="sec">Contas</h2>`:'');
   return pre+`<label class="search"><input id="q" type="search" placeholder="Procurar cliente ou cidade" value="${esc(S.q)}" autocomplete="off"></label><div id="cl">${cliList(l)}</div>${accessLog()}`;
 }
 const DN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];

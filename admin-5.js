@@ -7,6 +7,7 @@ async function loadAll(first){
     ALR=await OSP.get('/api/admin/alertas',S.key).catch(()=>ALR);
     AGT=await OSP.get('/api/admin/equipa',S.key).catch(()=>[]);
     SELL=await OSP.get('/api/admin/vendedores',S.key).catch(()=>[]);
+    APPR=await OSP.get('/api/admin/avaliacoes-app',S.key).catch(()=>null);
     if(SELL.length){try{const x=await OSP.get('/api/admin/vendedores/'+SELL[0].id,S.key);SELL[0].regras=x.regras}catch(e){}}
     RGL=await OSP.get('/api/admin/regras',S.key).catch(()=>RGL);
     await loadMenu();

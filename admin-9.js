@@ -73,7 +73,7 @@ function equipa(){
 
 
 /* Separador Vendedores: angariadores, vendas, comissões e pagamentos */
-let SELL=[];
+let SELL=[];let APPR=null;
 const SELST={pendente:'A aguardar aprovação',ativo:'Ativo',bloqueado:'Bloqueado'};
 const fdate=d=>d?String(d).split('-').reverse().join('/'):'—';
 function vendedores(){
