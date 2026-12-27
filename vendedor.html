@@ -45,7 +45,7 @@ function demoData(){
   var R={comissaoPct:30,vendasMax:1000,vendaMinCents:1500,bonusCents:5000,bonusVendas:250,bonusClientes:60,minimoPagamentoCents:5000,diaPagamento:15};
   return {vendedor:{nome:'Vendedor de Exemplo',estado:'ativo',codigo:'VEXEMP',ibanFim:'0154',titular:'Vendedor de Exemplo'},regras:R,
     restaurantes:[
-      {nome:'Tasca do Mar',cidade:'Porto',estado:'ativo',registoCompleto:true,registadoEm:'2026-10-03 11:20',lugares:32,vendas:187,clientes:74,faltaParaProximaVendaCents:600,comissaoCents:4120,bonusGanho:false,faltamVendas:63,faltamClientes:0,atingiuLimite:false},
+      {nome:'Tasca do Mar',cidade:'Porto',estado:'ativo',registoCompleto:true,registadoEm:'2026-10-03 11:20',lugares:32,vendas:187,clientes:74,faltaParaProximaVendaCents:600,comissaoCents:4120,bonusGanho:false,faltamVendas:63,faltamClientes:0,atingiuLimite:false,pedidos:[{data:'2026-12-26',cliente:5,valorCents:2200,conta:true,vendasNovas:1,acumuladoCents:0,comissaoCents:35,bonusCents:0},{data:'2026-12-26',cliente:4,valorCents:900,conta:true,vendasNovas:0,acumuladoCents:900,comissaoCents:6,bonusCents:0},{data:'2026-12-25',cliente:3,valorCents:1800,conta:false,motivo:'Cancelada ou desistência'},{data:'2026-12-24',cliente:2,valorCents:1650,conta:true,vendasNovas:1,acumuladoCents:0,comissaoCents:30,bonusCents:0}]},
       {nome:'Casa Alecrim',cidade:'Lisboa',estado:'ativo',registoCompleto:true,registadoEm:'2026-09-14 09:05',lugares:48,vendas:262,clientes:91,faltaParaProximaVendaCents:1500,comissaoCents:6310,bonusGanho:true,bonusMes:'2026-12',faltamVendas:0,faltamClientes:0,atingiuLimite:false},
       {nome:'Cantina Nova',cidade:'Braga',estado:'pendente',registoCompleto:false,registadoEm:'2026-12-20 16:40',lugares:null,vendas:0,clientes:0,faltaParaProximaVendaCents:1500,comissaoCents:0,bonusGanho:false,faltamVendas:250,faltamClientes:60,atingiuLimite:false}],
     meses:[{month:'2027-01',vendas:34,comissaoCents:780,bonusCents:0,dataPagamento:'2027-02-15',estado:'em_curso'},{month:'2026-12',vendas:210,comissaoCents:4620,bonusCents:5000,dataPagamento:'2027-01-15',estado:'por_pagar'},{month:'2026-11',vendas:150,comissaoCents:3300,bonusCents:0,dataPagamento:'2026-12-15',estado:'pago'}].map(function(m){m.totalCents=m.comissaoCents+m.bonusCents;return m}),
@@ -82,6 +82,15 @@ function entrar(){
    '<div class="err" role="alert">'+esc(S.err)+'</div><div class="okm">'+esc(S.ok)+'</div><button data-a="reg" '+(S.busy?'disabled':'')+'>Criar conta</button>')+'</div>'+rulesBox();
 }
 function bar(a,b){var p=Math.max(0,Math.min(100,Math.round(a*100/b)));return '<div class="bar"><i style="width:'+p+'%"></i></div>'}
+function pedidosTbl(x,r){
+  var p=x.pedidos||[];if(!p.length)return '<div class="meta" style="margin-top:8px">Ainda não há pedidos neste restaurante.</div>';
+  return '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">Ver todas as vendas e pedidos ('+p.length+')</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Data</th><th>Cliente</th><th>Valor</th><th>Conta como</th><th>Comissão</th></tr></thead><tbody>'+
+   p.map(function(o){
+     if(!o.conta)return '<tr style="color:var(--muted)"><td>'+fd(o.data)+'</td><td>#'+o.cliente+'</td><td>'+eur(o.valorCents)+'</td><td>Não conta: '+esc(o.motivo)+'</td><td>—</td></tr>';
+     var c=o.vendasNovas>0?'<b>+'+o.vendasNovas+' venda'+(o.vendasNovas>1?'s':'')+'</b>':'soma para a próxima venda ('+eur(o.acumuladoCents)+' de '+eur(r.vendaMinCents)+')';
+     return '<tr><td>'+fd(o.data)+'</td><td>#'+o.cliente+'</td><td>'+eur(o.valorCents)+'</td><td>'+c+(o.bonusCents?' · <b>bónus '+eur(o.bonusCents)+'</b>':'')+'</td><td>'+(o.comissaoCents?eur(o.comissaoCents):'—')+'</td></tr>';
+   }).join('')+'</tbody></table></div><div class="meta" style="margin-top:6px">Os clientes aparecem só como número (#1, #2…), sem dados pessoais. O valor é o que o cliente pagou depois de descontos e reembolsos.</div></details>';
+}
 function painel(){
   var d=S.d,v=d.vendedor,r=d.regras,pp=d.proximoPagamento,h=DEMO?'<div class="panel" style="background:var(--note)"><b>Modo demonstração</b> — dados de exemplo, nada é guardado. <a href="vendedor.html" style="color:var(--terra)">Entrar com a minha conta</a></div>':'';
   if(v.estado==='pendente')h+='<div class="panel" style="border-color:var(--terra)"><h2>⏳ A aguardar aprovação</h2><p class="meta" style="margin:0">A administração vai validar o seu registo. Depois recebe aqui o seu código de vendedor.</p></div>';
@@ -100,7 +109,7 @@ function painel(){
     '<div style="margin-top:8px"><b>'+x.vendas+'</b> vendas efetivas de '+r.bonusVendas+' para o bónus'+bar(x.vendas,r.bonusVendas)+
     '<b>'+x.clientes+'</b> clientes diferentes de '+r.bonusClientes+bar(x.clientes,r.bonusClientes)+'</div>'+
     (x.bonusGanho?'<div class="okm">✅ Bónus de '+eur(r.bonusCents)+' ganho</div>':'<div>Para o bónus de <b>'+eur(r.bonusCents)+'</b> faltam <b>'+x.faltamVendas+'</b> vendas e <b>'+x.faltamClientes+'</b> clientes diferentes.</div>')+
-    '<div class="meta" style="margin-top:6px">Próxima venda: faltam '+eur(x.faltaParaProximaVendaCents)+' em pedidos pequenos · Comissão ganha neste restaurante: <b>'+eur(x.comissaoCents)+'</b>'+(x.atingiuLimite?' · já atingiu as '+r.vendasMax+' vendas com comissão':'')+'</div></div>';
+    '<div class="meta" style="margin-top:6px">Próxima venda: faltam '+eur(x.faltaParaProximaVendaCents)+' em pedidos pequenos · Comissão ganha neste restaurante: <b>'+eur(x.comissaoCents)+'</b>'+(x.atingiuLimite?' · já atingiu as '+r.vendasMax+' vendas com comissão':'')+'</div>'+pedidosTbl(x,r)+'</div>';
   });
   h+='<h2>Comissões por mês</h2><div class="panel tbl"><table><thead><tr><th>Mês</th><th>Vendas</th><th>Comissão</th><th>Bónus</th><th>Total</th><th>Pagamento</th><th>Estado</th></tr></thead><tbody>'+
     d.meses.map(function(m){return '<tr><td>'+esc(m.month)+'</td><td>'+m.vendas+'</td><td>'+eur(m.comissaoCents)+'</td><td>'+eur(m.bonusCents)+'</td><td><b>'+eur(m.totalCents)+'</b></td><td>'+fd(m.dataPagamento)+'</td><td>'+(m.estado==='pago'?'Pago':m.estado==='por_pagar'?'Por pagar':'Em curso')+'</td></tr>'}).join('')+'</tbody></table></div>';

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-PT">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Atalhos — O Seu Prato</title>
+<style>
+:root{--bg:#FBF1E3;--surface:#FFF9F0;--ink:#2E1F15;--muted:#6A5748;--line:#E6D3BB;--terra:#C0502D;--danger:#B3261E}
+@media (prefers-color-scheme:dark){:root{--bg:#1B130D;--surface:#261A12;--ink:#F6E9D8;--muted:#B49C86;--line:#41301F;--terra:#E0714B;--danger:#FF8A80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,'Segoe UI',sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px}h1{font-size:24px;margin:0 0 6px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+label{display:grid;gap:6px;font-weight:600;margin-bottom:12px}input{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px;min-height:46px;width:100%}
+button,a.b{display:flex;align-items:center;justify-content:center;font:inherit;font-weight:700;border:0;border-radius:12px;min-height:54px;padding:0 16px;cursor:pointer;background:var(--terra);color:#fff;text-decoration:none;width:100%;margin-bottom:10px}
+button:disabled{opacity:.6}.meta{color:var(--muted);font-size:14px}.err{color:var(--danger);font-weight:600;min-height:22px}
+</style></head>
+<body><main>
+<h1>🔑 Atalhos de administração</h1>
+<p class="meta">Só funciona com a sua chave de administração. Abre cada área com uma conta de demonstração, sem registo. Não partilhe este endereço.</p>
+<div id="app"></div>
+<script src="api.js"></script>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};var key=OSP.store.get('osp_akey');var err='';var busy=false;
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function render(){
+  if(!key){$('#app').innerHTML='<div class="panel"><label>Chave de administração<input id="k" type="password" autocomplete="off"></label><div class="err" role="alert">'+esc(err)+'</div><button id="go" '+(busy?'disabled':'')+'>Confirmar</button><p class="meta">Se a administração usa verificação por email, entre primeiro em <a href="admin.html">admin.html</a> e volte aqui.</p></div>';$('#go').onclick=check;return}
+  $('#app').innerHTML='<div class="panel"><div class="err" role="alert">'+esc(err)+'</div>'+
+   '<a class="b" href="admin.html">Administração</a>'+
+   '<button data-a="cliente">Área do cliente</button><button data-a="restaurante">Área do restaurante</button><button data-a="apoio">Equipa de apoio</button><button data-a="vendedor">Área do vendedor</button>'+
+   '<button data-a="sair" style="background:transparent;color:var(--ink);border:1.5px solid var(--line)">Esquecer a chave neste aparelho</button>'+
+   '<p class="meta">As contas de atalho são de demonstração: o restaurante de atalho não aparece aos clientes e o cliente de atalho é só para si. Cada abertura fica registada nos alertas.</p></div>';
+}
+function check(){var k=$('#k').value.trim();if(!k)return;busy=true;err='';render();
+  OSP.get('/api/admin/resumo',k).then(function(){key=k;OSP.store.set('osp_akey',k);busy=false;render()}).catch(function(e){busy=false;err=e.status===401?'Chave incorreta (ou falta a verificação por email na administração).':e.message;render()})}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-a]');if(!b)return;var a=b.getAttribute('data-a');
+  if(a==='sair'){OSP.store.set('osp_akey','');key='';render();return}
+  b.disabled=true;err='';
+  OSP.post('/api/admin/atalho',{area:a},key).then(function(r){
+    if(a==='cliente'){OSP.store.set('osp_token',r.token);location.href='cliente.html'}
+    else if(a==='restaurante'){OSP.store.set('osp_rkey',r.token);location.href='restaurante.html'}
+    else if(a==='apoio'){try{sessionStorage.setItem('osp_eq',r.token)}catch(x){}location.href='equipa.html'}
+    else{try{sessionStorage.setItem('osp_vtok',r.token)}catch(x){}location.href='vendedor.html'}
+  }).catch(function(e){err=e.message;render()});
+});
+render();
+})();
+</script></main></body></html>
