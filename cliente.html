@@ -1072,7 +1072,10 @@ async function doLogout(){
   try{await OSP.post('/api/sair',{},S.token)}catch(e){}
   S.token='';OSP.store.set('osp_token','');S.user=null;S.orders=[];S.cart={};S.dn={};S.points=0;S.am='login';S.msg='';toast('Sessão terminada');go('home');
 }
-function askLogin(back){S.back=back||S.screen||'home';S.am='login';S.err='';S.msg='Inicie sessão ou crie uma conta para fazer o pedido.';go('account')}
+async function askLogin(back){
+  // Modo de testes: em vez do ecrã de registo, cria uma conta de teste e continua
+  try{const m=await OSP.get('/api/modo');if(m.teste){const r=await OSP.post('/api/clientes/teste',{});S.token=r.token;S.testMode=true;OSP.store.set('osp_token',r.token);S.user=await OSP.get('/api/eu',S.token);S.points=S.user.points;toast('Modo de testes: conta criada automaticamente');if(back==='pay'){confirmReal()}else{render()}return}}catch(e){}
+  S.back=back||S.screen||'home';S.am='login';S.err='';S.msg='Inicie sessão ou crie uma conta para fazer o pedido.';go('account')}
 async function confirmReal(){
   if(S.busy)return;
   if(!S.token){askLogin('pay');return}
