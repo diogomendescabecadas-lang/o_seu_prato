@@ -199,6 +199,14 @@ textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-r
 @media (prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:hover{transform:translateY(-3px)}}
 .ckcard{display:flex;gap:16px;align-items:center;margin:14px 0}.ckw{flex:none;width:140px;text-align:center}.ckd{font-weight:700;font-size:18px;margin-top:2px}.ckinfo{min-width:0;flex:1;display:grid;gap:4px}.ckl{display:flex;justify-content:space-between;gap:8px;font-size:15px;border-top:1px solid var(--line);padding-top:6px}.ckl b{font-size:20px}@media(max-width:420px){.ckcard{flex-direction:column;align-items:stretch}.ckw{margin:0 auto}}
 .dnote{width:100%;box-sizing:border-box;margin:-2px 0 10px;padding:9px 12px;font:inherit;font-size:13.5px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+
+.tf{margin:6px 0 0;font-size:13px;line-height:1.35;color:var(--muted,#6A5748)}
+.tf.warn{color:#8A2A12;background:#FBEAE2;border-left:3px solid var(--terra,#C0502D);padding:6px 8px;border-radius:6px}
+.tf.ok{color:#2F6B3A}.tf.fav{color:var(--terra,#C0502D);font-weight:600}
+.pf-g{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.tcard{background:var(--surface,#FFF9F0);border:1px solid var(--line,#E6D3BB);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.tcard h3{margin:0 0 4px;font-size:16px}.tcard .tr{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tcard .lk{background:none;border:0;font:inherit;color:var(--muted,#6A5748);text-decoration:underline;padding:6px 0;cursor:pointer}
 </style>
 <script src="idioma.js" defer></script>
 </head>
@@ -288,7 +296,7 @@ const CATS=['Entradas','Pratos principais','Sobremesas','Bebidas','Refrigerantes
 const CAT_MAP={'entradas':'Entradas','para partilhar':'Entradas','para começar':'Entradas','para comecar':'Entradas','pratos':'Pratos principais','pratos principais':'Pratos principais','brasa':'Pratos principais','massas':'Pratos principais','sobremesas':'Sobremesas','bebidas':'Bebidas','cervejas':'Bebidas','refrigerantes':'Refrigerantes e águas','águas':'Refrigerantes e águas','aguas':'Refrigerantes e águas','refrigerantes e águas':'Refrigerantes e águas','refrigerantes e aguas':'Refrigerantes e águas','vinhos':'Vinhos','vinho':'Vinhos'};
 const catOf=s=>CAT_MAP[String(s||'').trim().toLowerCase()]||'Pratos principais';
 function normMenu(m){const by={};m.forEach(g=>{const k=catOf(g.cat);(by[k]=by[k]||[]).push(...g.items)});return CATS.filter(k=>by[k]).map(k=>({cat:k,items:by[k]}))}
-function buildCats(menu,rid){const by={};menu.forEach(d=>{const k=catOf(d.category);(by[k]=by[k]||[]).push({id:rid+':'+d.id,name:d.name,desc:d.description||'',price:OSP.cents(d.priceCents),hue:[...d.id].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%360,7),out:d.soldOut})});return CATS.filter(k=>by[k]).map(k=>({cat:k,items:by[k]}))}
+function buildCats(menu,rid){const by={};menu.forEach(d=>{const k=catOf(d.category);(by[k]=by[k]||[]).push({id:rid+':'+d.id,name:d.name,desc:d.description||'',price:OSP.cents(d.priceCents),hue:[...d.id].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%360,7),out:d.soldOut,al:d.allergens===undefined?null:d.allergens,tg:d.tags||[]})});return CATS.filter(k=>by[k]).map(k=>({cat:k,items:by[k]}))}
 /* Exemplo (só sem servidor): bebidas e vinhos e coordenadas aproximadas */
 const DEMO_LL={tasca:[38.7098,-9.1298],brasa:[41.1472,-8.6155],mare:[38.6968,-9.4215],oliveira:[38.7160,-9.1495],izakaya:[41.1423,-8.6143],massa:[38.7165,-9.1655]};
 const DEMO_BEB=[{cat:'Bebidas',items:[{id:'_b1',name:'Sumo de laranja natural',desc:'Espremido na hora.',price:3.5,hue:30},{id:'_b2',name:'Cerveja de pressão',desc:'Imperial, 0,3 L.',price:2.2,hue:45}]},{cat:'Refrigerantes e águas',items:[{id:'_b3',name:'Água mineral 0,5 L',desc:'',price:1.5,hue:200},{id:'_b4',name:'Refrigerante (lata)',desc:'Cola, laranja ou limão.',price:2.2,hue:10}]},{cat:'Vinhos',items:[{id:'_b5',name:'Vinho tinto da casa (copo)',desc:'Alentejo.',price:4.5,hue:350},{id:'_b6',name:'Vinho branco (garrafa)',desc:'Vinho Verde.',price:16,hue:70}]}];
@@ -305,7 +313,7 @@ const ON=OSP.on;                         // true = ligado ao servidor real
 const hueOf=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
 const rt=r=>r.n?`★ ${r.rating.toFixed(1)}`:'Novo';
 
-const S={
+const S={taste:null,pf:null,alOk:{},
  screen:'home',rid:null,tab:'menu',q:'',cu:'Todos',
  cart:{},crid:null,
  favs:new Set(ON?[]:['mare']),
@@ -414,12 +422,14 @@ function restCard(r){
   return `<article class="card"><button class="cover" style="${bg(r.hue)};width:100%" data-a="open" data-v="${r.id}" aria-label="Abrir ${esc(r.name)}">${plate(r.hue)}<span class="tag">${r.cuisine}</span></button>
   <div class="cbody"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${r.name}</h3><button class="favb" style="position:static;background:var(--surface2);color:var(--ink)" data-a="fav" data-v="${r.id}" aria-pressed="${fav}" aria-label="Favorito">${ic.heart}</button></div>
   <div class="meta"><span class="star num">${rt(r)}</span>${r.n?`<span class="num">(${r.n})</span>`:''}${ON?'':`<span>${'€'.repeat(r.price)}</span>`}${dk!=null?`<span class="num">a ${fmtKm(dk)}</span>`:ON?'':`<span>${r.dist}</span>`}</div>
-  <div class="meta">${r.city}</div></div></article>`;
+  <div class="meta">${r.city}${(r.amb||[]).length?' · '+r.amb.map(a=>AMBL[a]).filter(Boolean).join(', '):''}</div></div></article>`;
 }
 function filtered(){
   const q=S.q.trim().toLowerCase();
   const l=R.filter(r=>(S.cu==='Todos'||r.cuisine===S.cu)&&(!q||(r.name+r.cuisine+r.city+r.menu.map(c=>c.items.map(d=>d.name).join(' ')).join(' ')).toLowerCase().includes(q)));
-  return S.me?l.slice().sort((a,b)=>(distKm(a)??1e9)-(distKm(b)??1e9)):l;
+  if(S.me)return l.slice().sort((a,b)=>(distKm(a)??1e9)-(distKm(b)??1e9));
+  const sg=(S.taste&&S.taste.sugestoes||[]).map(x=>x.id);
+  return (sg.length&&S.cu==='Todos'&&!q)?l.slice().sort((a,b)=>(sg.includes(b.id)?1:0)-(sg.includes(a.id)?1:0)):l;
 }
 function mapBox(){return `<div id="map" class="mapbox" role="application" aria-label="Mapa de restaurantes"></div><p class="meta" id="mapnote" style="margin-top:8px"></p>`}
 function listHTML(){
@@ -429,12 +439,95 @@ function listHTML(){
 function home(){
   return `<section class="hero"><h1>Escolha. Reserve. Chegue. <em>Coma.</em></h1><p>Escolha os pratos, reserve mesa e pague antes de sair de casa. Quando chegar, a cozinha já está a preparar a sua refeição.</p></section>
   ${clockCard()}
+  ${paraSi()}
   <div class="steps"><div>Escolha<small>os pratos</small></div><div>Reserve<small>a mesa</small></div><div>Chegue<small>à hora</small></div><div>Coma<small>sem espera</small></div></div>
   <label class="search">${ic.search}<input id="q" type="search" placeholder="Restaurante, cozinha ou prato" value="${esc(S.q)}" autocomplete="off"></label>
   <div class="chips" role="group" aria-label="Cozinhas">${cuisines.map(c=>`<button class="chip" data-a="cu" data-v="${c}" aria-pressed="${S.cu===c}">${c}</button>`).join('')}</div>
   <div class="vrow"><div class="seg" role="group" aria-label="Vista"><button class="chip" data-a="view" data-v="list" aria-pressed="${S.view==='list'}">Lista</button><button class="chip" data-a="view" data-v="map" aria-pressed="${S.view==='map'}">Mapa</button></div><button class="chip" data-a="loc" ${S.locBusy?'disabled':''}>${S.locBusy?'A localizar…':S.me?'Atualizar a minha posição':'Perto de mim'}</button></div>
   ${S.me?'':'<p class="meta" style="margin:-4px 0 10px">A sua localização só é usada neste aparelho. Não a guardamos nem a enviamos.</p>'}
   <div id="list">${S.view==='map'?mapBox():listHTML()}</div>`;
+}
+
+/* ---------- Gostos do cliente (só nesta conta; nunca partilhados com restaurantes) ---------- */
+const AL={gluten:'glúten',crustaceos:'crustáceos',ovos:'ovos',peixe:'peixe',amendoim:'amendoim',soja:'soja',leite:'leite/lactose',frutos_casca_rija:'frutos de casca rija',aipo:'aipo',mostarda:'mostarda',sesamo:'sésamo',sulfitos:'sulfitos',tremocos:'tremoços',moluscos:'moluscos'};
+const AMBL={mar:'Perto do mar',centro:'Zona central',tranquilo:'Tranquilo',esplanada:'Esplanada',familiar:'Familiar',vista:'Com vista'};
+const rawId=id=>String(id).split(':').slice(1).join(':');
+const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+function dishFlags(d){
+  const p=S.taste&&S.taste.prefs;const f={hits:[],unknown:false,fav:0,diet:''};
+  if(!p)return f;
+  if(p.alergenios.length){if(!Array.isArray(d.al))f.unknown=true;else f.hits=p.alergenios.filter(a=>d.al.includes(a))}
+  if(p.dieta&&d.tg&&(d.tg.includes('vegano')||(p.dieta==='vegetariano'&&d.tg.includes('vegetariano'))))f.diet=p.dieta;
+  f.fav=(S.taste.pratosFav||{})[rawId(d.id)]||0;
+  return f;
+}
+function dishNotes(d){
+  const f=dishFlags(d);let h='';
+  if(f.hits.length)h+=`<div class="tf warn" role="alert"><b>Atenção:</b> contém ${f.hits.map(a=>AL[a]).join(', ')}, que indicou evitar.</div>`;
+  else if(Array.isArray(d.al)&&d.al.length)h+=`<div class="tf">Contém: ${d.al.map(a=>AL[a]).join(', ')}.</div>`;
+  else if(f.unknown)h+=`<div class="tf">O restaurante ainda não indicou os alergénios deste prato. Pergunte ao restaurante se tiver dúvidas.</div>`;
+  if(f.diet&&!f.hits.length)h+=`<div class="tf ok">Adequado para ${f.diet}.</div>`;
+  if(f.fav>=2)h+=`<div class="tf fav">Um dos seus favoritos${f.fav>2?' · já pediu '+f.fav+' vezes':''}.</div>`;
+  return h;
+}
+function cartAlert(){
+  if(!S.taste||!S.taste.prefs.alergenios.length)return '';
+  const bad=[];Object.keys(S.cart).forEach(id=>{const d=dishIndex[id];if(!d)return;const f=dishFlags(d);if(f.hits.length)bad.push(d.name+' ('+f.hits.map(a=>AL[a]).join(', ')+')')});
+  return bad.length?`<div class="tf warn" role="alert" style="margin:0 0 10px"><b>Atenção:</b> no pedido há pratos com algo que indicou evitar: ${bad.map(esc).join('; ')}.</div>`:'';
+}
+async function loadTaste(){
+  if(!ON||!S.token)return;
+  try{S.taste=await OSP.get('/api/eu/gostos',S.token);if(!S.pf)S.pf=null;if(['home','rest','me','cart','order'].includes(S.screen)&&!document.getElementById('apprate')){const ae=document.activeElement;if(!(ae&&['INPUT','TEXTAREA'].includes(ae.tagName)))render()}}catch(e){}
+}
+function askAl(msg,yes){
+  if(document.getElementById('alask'))return;
+  const d=document.createElement('div');d.id='alask';
+  d.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div role="alertdialog" aria-modal="true" style="background:var(--surface,#FFF9F0);color:var(--ink,#2E1F15);border-radius:18px;padding:22px;max-width:380px;width:100%"><h2 style="margin:0 0 8px;font-size:19px">Antes de juntar este prato</h2><p style="margin:0 0 16px;line-height:1.45" id="alm"></p><button id="al-n" style="width:100%;min-height:46px;border:0;border-radius:12px;font:inherit;font-weight:700;background:var(--terra,#C0502D);color:#fff">Não juntar</button><button id="al-y" style="width:100%;min-height:42px;border:0;background:transparent;font:inherit;color:var(--muted,#6A5748);margin-top:6px">Juntar mesmo assim</button></div>';
+  document.body.appendChild(d);d.querySelector('#alm').textContent=msg;
+  d.querySelector('#al-n').onclick=()=>d.remove();d.querySelector('#al-y').onclick=()=>{d.remove();yes()};
+}
+function paraSi(){
+  const t=S.taste;if(!ON||!S.token||!t)return '';
+  let dis=false;try{dis=sessionStorage.getItem('osp_tdis')==='1'}catch(e){}
+  if(dis)return '';
+  const favs=(t.favoritos||[]).filter(f=>R.some(r=>r.id===f.restauranteId)).slice(0,3);
+  const sug=(t.sugestoes||[]).filter(x=>R.some(r=>r.id===x.id)).slice(0,3);
+  if(favs.length||sug.length){
+    return `<section class="tcard" aria-label="Para si"><h3>Para si</h3><p class="meta" style="margin:0">Com base nos seus pedidos.</p>
+    ${favs.length?`<div class="tr">${favs.map(f=>`<button class="chip" data-a="open" data-v="${esc(f.restauranteId)}">${esc(f.nome)} · ${esc(f.restaurante)}</button>`).join('')}</div>`:''}
+    ${sug.length?`<p class="meta" style="margin:10px 0 0">Talvez goste de:</p><div class="tr">${sug.map(x=>`<button class="chip" data-a="open" data-v="${esc(x.id)}">${esc(x.nome)}${x.ambiente&&x.ambiente.length?' · '+esc(x.ambiente.map(a=>AMBL[a]).filter(Boolean).join(', ')):''}</button>`).join('')}</div>`:''}
+    <button class="lk" data-a="tdis">Ocultar</button> <button class="lk" data-a="go" data-v="me">Os meus gostos</button></section>`;
+  }
+  if(!t.prefs.consentido&&t.pedidos>=1)return `<section class="tcard" aria-label="Alergias"><h3>Tem alguma alergia ou intolerância?</h3><p class="meta" style="margin:0">Se nos indicar, avisamos nos pratos que a incluam. Só você vê esta informação.</p><button class="lk" data-a="go" data-v="me">Indicar agora</button> <button class="lk" data-a="tdis">Agora não</button></section>`;
+  return '';
+}
+function pfInit(){
+  if(S.pf||!S.taste)return;const p=S.taste.prefs;
+  S.pf={al:new Set(p.alergenios),dieta:p.dieta,amb:new Set(p.ambientes),cons:p.consentido,learn:p.aprender,msg:''};
+}
+function tastePanel(){
+  if(!ON||!S.token)return '';
+  if(!S.taste)return '<div class="panel"><h3>Os meus gostos</h3><p class="meta">A carregar…</p></div>';
+  pfInit();const p=S.pf,t=S.taste;
+  const chip=(a,v,on,txt)=>`<button class="chip" data-a="${a}" data-v="${v}" aria-pressed="${on}">${txt}</button>`;
+  const learned=[];
+  if(t.favoritos.length)learned.push('<b>Pratos favoritos:</b> '+t.favoritos.map(f=>esc(f.nome)+' ('+f.vezes+'×)').join(', '));
+  if(t.cozinhas.length)learned.push('<b>Cozinhas que mais pede:</b> '+t.cozinhas.map(c=>esc(c.nome)).join(', '));
+  if(t.cidades.length)learned.push('<b>Cidades:</b> '+t.cidades.map(c=>esc(c.nome)).join(', '));
+  if(t.ambientes.length&&t.pedidos>=2)learned.push('<b>Ambientes:</b> '+t.ambientes.map(a=>AMBL[a.nome]||a.nome).join(', '));
+  return `<div class="panel" id="gostos"><h3>Os meus gostos</h3>
+  <p class="meta" style="margin:0 0 8px">Ajudam-nos a avisar e a sugerir. Só você vê isto: não partilhamos com restaurantes nem com terceiros.</p>
+  <b>Alergias e intolerâncias</b><div class="pf-g">${Object.keys(AL).map(k=>chip('pfal',k,p.al.has(k),cap(AL[k]))).join('')}</div>
+  <b>Alimentação</b><div class="pf-g">${chip('pfdiet','',!p.dieta,'Sem restrições')}${chip('pfdiet','vegetariano',p.dieta==='vegetariano','Vegetariana')}${chip('pfdiet','vegano',p.dieta==='vegano','Vegana')}</div>
+  <b>Locais de que gosto</b><div class="pf-g">${Object.keys(AMBL).map(k=>chip('pfamb',k,p.amb.has(k),AMBL[k])).join('')}</div>
+  ${(p.al.size||p.dieta)&&!t.prefs.consentido?`<div class="pf-g">${chip('pfcons','1',p.cons,'Autorizo guardar estes dados (alergias são dados de saúde) apenas para me avisarem. Posso apagá-los quando quiser.')}</div>`:''}
+  <button class="btn" data-a="pfsave">Guardar</button>${p.msg?` <span class="meta" role="status">${esc(p.msg)}</span>`:''}
+  <p class="meta" style="margin:12px 0 4px">Os restaurantes indicam os alergénios dos pratos, mas em caso de dúvida confirme sempre com o restaurante.</p>
+  <hr style="border:0;border-top:1px solid var(--line,#E6D3BB);margin:12px 0">
+  <b>O que fomos aprendendo</b>
+  ${t.prefs.aprender?(learned.length?`<div class="meta" style="margin:6px 0;display:block">${learned.map(x=>'<div>'+x+'</div>').join('')}</div>`:'<p class="meta" style="margin:6px 0">Ainda é cedo. Com mais pedidos começamos a sugerir.</p>'):'<p class="meta" style="margin:6px 0">A aprendizagem está desligada.</p>'}
+  <div class="acts">${t.prefs.aprender?'':'<button class="btn sec" data-a="pflearn">Voltar a aprender com os meus pedidos</button>'}<button class="btn ghost" data-a="pfclear">Apagar tudo e deixar de aprender</button></div></div>`;
 }
 function menuHTML(r,ordering){
   if(!r.menu.length)return `<div class="empty">Este restaurante ainda não tem pratos no menu.</div>`;
@@ -443,7 +536,7 @@ function menuHTML(r,ordering){
   return tabs+`<h2 class="cat">${cur.cat}</h2>`+cur.items.map(d=>{
     const q=S.cart[d.id]||0;
     const ctl=d.out?'<span class="pill warn">Esgotado hoje</span>':!ordering?'':q?`<span class="stepper"><button data-a="sub" data-v="${d.id}" aria-label="Retirar">−</button><span class="num">${q}</span><button data-a="add" data-v="${d.id}" aria-label="Juntar">+</button></span>`:`<button class="add" data-a="add" data-v="${d.id}">Juntar</button>`;
-    return `<div class="dish"><div class="ph" style="${bgd(d.hue)}">${plate(d.hue)}</div><div class="info"><h4>${d.name}</h4><p>${d.desc}</p>
+    return `<div class="dish"><div class="ph" style="${bgd(d.hue)}">${plate(d.hue)}</div><div class="info"><h4>${d.name}</h4><p>${d.desc}</p>${dishNotes(d)}
     <div class="row"><span class="price num">${eur(d.price)}</span>${ctl}</div></div></div>`}).join('');
 }
 /* Muitos pedidos: aviso do restaurante (+X min) */
@@ -573,7 +666,7 @@ function cart(){
   return `<button class="back" data-a="go" data-v="order">← Pratos</button>${prog(3)}${rushBanner(rest(S.crid))}
   <div class="two"><div><h1 style="font-size:28px;margin-bottom:12px">Resumo</h1>
   <div class="panel"><h3>${S.take?'Take away':'Mesa reservada'}</h3><div class="line"><span>Restaurante</span><b>${r.name}</b></div><div class="line"><span>Quando</span><b>${tableLine()}</b></div>${S.note?`<div class="meta">Nota: ${esc(S.note)}</div>`:''}<div class="acts"><button class="btn ghost" data-a="go" data-v="reserve">${S.take?'Mudar hora':'Mudar mesa'}</button></div></div>
-  <div class="panel"><h3>O seu pedido</h3>${Object.entries(S.cart).map(([id,q])=>{const d=dishIndex[id];return `<div class="line" style="align-items:center"><div style="min-width:0"><b>${d.name}</b><div class="meta num">${eur(d.price)}</div></div><span class="stepper"><button data-a="sub" data-v="${id}" aria-label="Retirar">−</button><span class="num">${q}</span><button data-a="add" data-v="${id}" aria-label="Juntar">+</button></span></div>${ON?`<input class="dnote" data-dn="${id}" maxlength="160" autocomplete="off" aria-label="Comentário para o restaurante sobre ${esc(d.name)}" placeholder="Comentário para o restaurante (alteração ou intolerância)" value="${esc((S.dn||{})[id]||'')}">`:''}`}).join('')}${ON?'<p class="meta" style="margin:8px 0 0">Ex.: «sem glúten», «sem cebola», «bem passado». O restaurante vê isto na cozinha. Em caso de alergia grave, confirme também com o restaurante.</p>':''}</div></div>
+  <div class="panel"><h3>O seu pedido</h3>${cartAlert()}${Object.entries(S.cart).map(([id,q])=>{const d=dishIndex[id];return `<div class="line" style="align-items:center"><div style="min-width:0"><b>${d.name}</b><div class="meta num">${eur(d.price)}</div></div><span class="stepper"><button data-a="sub" data-v="${id}" aria-label="Retirar">−</button><span class="num">${q}</span><button data-a="add" data-v="${id}" aria-label="Juntar">+</button></span></div>${ON?`<input class="dnote" data-dn="${id}" maxlength="160" autocomplete="off" aria-label="Comentário para o restaurante sobre ${esc(d.name)}" placeholder="Comentário para o restaurante (alteração ou intolerância)" value="${esc((S.dn||{})[id]||'')}">`:''}`}).join('')}${ON?'<p class="meta" style="margin:8px 0 0">Ex.: «sem glúten», «sem cebola», «bem passado». O restaurante vê isto na cozinha. Em caso de alergia grave, confirme também com o restaurante.</p>':''}</div></div>
   <div class="sticky"><div class="panel"><div class="line total"><span>Total dos pratos</span><span class="num">${eur(s.tot)}</span></div><div class="meta">${S.take?'O restaurante recebe o pedido e prepara-o para a hora de recolha.':'O restaurante recebe a reserva da mesa e o pedido ao mesmo tempo.'}</div></div><button class="btn" data-a="go" data-v="pay">Continuar para pagamento</button></div></div>`;
 }
 
@@ -710,6 +803,7 @@ function me(){
   return `<h1 style="font-size:30px;padding-block:20px 12px">Perfil</h1>
   <div class="two"><div class="loy"><div style="opacity:.9;font-weight:600">Pontos Prato · nível ${lvl}</div><h2 class="num">${S.points}</h2><div class="bar"><i style="width:${pct}%"></i></div><div class="num" style="font-size:14px;opacity:.95">${S.points>=500?'Nível Prata atingido':`Faltam ${next-S.points} pontos para o nível Prata`}</div></div>
   <div><div class="panel"><h3>Regras de utilização</h3><p class="meta" style="margin:0 0 8px">Reservas, atrasos, cancelamentos, descontos por espera e reembolsos.</p><a class="btn sec" href="regras-cliente.html">Ver regras e condições</a></div><div class="panel"><h3>Como funciona</h3><div class="rw"><span>Cada 1 € gasto</span><b>1 ponto</b></div><div class="rw"><span>100 pontos</span><b>5 € de desconto</b></div><div class="rw"><span>Nível Prata (500 pts)</span><b>Pontos a dobrar ao fim de semana</b></div></div>
+  ${tastePanel()}
   ${ON&&S.token?'<div class="panel" id="sinopanel" data-kind="cliente"></div>':''}
   <div class="panel"><h3>Conta</h3><div class="rw"><span>Nome</span><b>${ON?esc(S.user?S.user.name:'Sem sessão'):'Cliente de exemplo'}</b></div>${ON&&S.user?`<div class="rw"><span>Email</span><b>${esc(S.user.email)}</b></div>`:''}<div class="rw"><span>Reservas feitas</span><b class="num">${S.orders.length}</b></div><div class="rw"><span>Restaurantes favoritos</span><b class="num">${S.favs.size}</b></div>${ON?(S.token?'<button class="btn ghost" data-a="logout" style="margin-top:12px">Terminar sessão</button>':'<button class="btn" data-a="entrar" style="margin-top:12px">Entrar ou criar conta</button>'):''}</div></div></div>`;
 }
@@ -780,7 +874,7 @@ async function loadData(){
       const menu=await OSP.get('/api/restaurantes/'+encodeURIComponent(r.id)+'/menu');
       const cats=buildCats(menu,r.id);
       return {id:r.id,name:r.name,cuisine:r.cuisine,city:r.city,addr:r.address,rating:0,n:0,price:2,dist:'',hue:hueOf(r.id),
-        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,phone:r.phone||'',closedW:r.closedWeekdays||'',rush:r.rushMin||0,prep:r.prepMin||0,menu:cats,reviews:[]};
+        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,phone:r.phone||'',closedW:r.closedWeekdays||'',rush:r.rushMin||0,amb:r.ambiente||[],prep:r.prepMin||0,menu:cats,reviews:[]};
     }));
     R.length=0;R.push(...full);indexData();
     if(S.token){try{S.user=await OSP.get('/api/eu',S.token);S.points=S.user.points;await loadOrders()}catch(e){if(e.status===401){S.token='';OSP.store.set('osp_token','')}}}
@@ -800,7 +894,7 @@ async function quietReload(){
       const cats=buildCats(menu,r.id);
       const old=R.find(x=>x.id===r.id);
       return {id:r.id,name:r.name,cuisine:r.cuisine,city:r.city,addr:r.address,rating:old?old.rating:0,n:old?old.n:0,price:2,dist:'',hue:hueOf(r.id),
-        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,phone:r.phone||'',closedW:r.closedWeekdays||'',rush:r.rushMin||0,prep:r.prepMin||0,menu:cats,reviews:old?old.reviews:[]};
+        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,phone:r.phone||'',closedW:r.closedWeekdays||'',rush:r.rushMin||0,amb:r.ambiente||[],prep:r.prepMin||0,menu:cats,reviews:old?old.reviews:[]};
     }));
     if(S.busy||S.loading)return;
     R.length=0;R.push(...full);indexData();if(S.screen==='home'&&S.view==='map')mapRefresh();else render();
@@ -960,7 +1054,15 @@ async function checkAppRate(){
   S.appAsked=true;
   try{const u=await OSP.get('/api/eu',S.token);if(u.pedirAvaliacaoApp)showAppRate()}catch(e){S.appAsked=false}
 }
-async function loadOrders(){const l=await OSP.get('/api/reservas',S.token);S.orders=l.map(mapOrder);kitCheck();checkAppRate()}
+async function loadOrders(){const l=await OSP.get('/api/reservas',S.token);S.orders=l.map(mapOrder);kitCheck();checkAppRate();loadTaste()}
+async function pfPost(path,body,msg){
+  try{await OSP.post(path,body,S.token);S.pf=null;S.taste=await OSP.get('/api/eu/gostos',S.token);pfInit();S.pf.msg=msg}catch(e){pfInit();if(S.pf)S.pf.msg=e.message||'Não foi possível guardar.'}
+  render();
+}
+function pfSave(){
+  pfInit();const p=S.pf;
+  pfPost('/api/eu/preferencias',{alergenios:[...p.al],dieta:p.dieta,ambientes:[...p.amb],consentimento:p.cons||S.taste.prefs.consentido},'Guardado.');
+}
 OSPClock.onFlip=()=>{if(ON&&S.orders&&S.orders.length)loadOrders().then(render).catch(()=>{})};
 function go(s){S.screen=s;window.scrollTo(0,0);render()}
 
@@ -978,9 +1080,17 @@ document.addEventListener('click',e=>{
     case 'cu':S.cu=v;render();break;
     case 'view':S.view=v;S.fit=true;render();break;
     case 'loc':locate();break;
+    case 'tdis':try{sessionStorage.setItem('osp_tdis','1')}catch(e){}render();break;
+    case 'pfal':{pfInit();const p=S.pf;p.al.has(v)?p.al.delete(v):p.al.add(v);p.msg='';render();break}
+    case 'pfdiet':pfInit();S.pf.dieta=v;S.pf.msg='';render();break;
+    case 'pfamb':{pfInit();const p=S.pf;p.amb.has(v)?p.amb.delete(v):p.amb.add(v);p.msg='';render();break}
+    case 'pfcons':pfInit();S.pf.cons=!S.pf.cons;render();break;
+    case 'pfsave':pfSave();break;
+    case 'pflearn':pfPost('/api/eu/preferencias',{aprender:true},'Guardado.');break;
+    case 'pfclear':pfPost('/api/eu/gostos/limpar',{},'Apagado. Deixámos de aprender com os seus pedidos.');break;
     case 'mcat':S.mc[t.dataset.r]=v;render();break;
     case 'fav':e.stopPropagation();S.favs.has(v)?S.favs.delete(v):S.favs.add(v);toast(S.favs.has(v)?'Guardado nos favoritos':'Removido dos favoritos');render();break;
-    case 'add':{const d=dishIndex[v];if(S.crid&&S.crid!==d.rid&&cartCount()){S.cart={};S.dn={};toast('Pedido novo: só pode juntar pratos de um restaurante')}S.crid=d.rid;S.cart[v]=(S.cart[v]||0)+1;render();break}
+    case 'add':{const d=dishIndex[v];{const f=dishFlags(d);if(f.hits.length&&!S.alOk[v]){askAl('«'+d.name+'» contém '+f.hits.map(x=>AL[x]).join(', ')+', que indicou evitar. Quer mesmo juntar ao pedido?',()=>{S.alOk[v]=1;t.dispatchEvent(new MouseEvent('click',{bubbles:true}))});break}}if(S.crid&&S.crid!==d.rid&&cartCount()){S.cart={};S.dn={};toast('Pedido novo: só pode juntar pratos de um restaurante')}S.crid=d.rid;S.cart[v]=(S.cart[v]||0)+1;render();break}
     case 'sub':S.cart[v]=(S.cart[v]||0)-1;if(S.cart[v]<=0)delete S.cart[v];render();break;
     case 'date':S.date=+v;S.time=null;render();break;
     case 'time':S.time=v;render();break;
@@ -1070,7 +1180,7 @@ async function doLogin(){
 }
 async function doLogout(){
   try{await OSP.post('/api/sair',{},S.token)}catch(e){}
-  S.token='';OSP.store.set('osp_token','');S.user=null;S.orders=[];S.cart={};S.dn={};S.points=0;S.am='login';S.msg='';toast('Sessão terminada');go('home');
+  S.token='';OSP.store.set('osp_token','');S.user=null;S.orders=[];S.cart={};S.dn={};S.points=0;S.taste=null;S.pf=null;S.alOk={};S.am='login';S.msg='';toast('Sessão terminada');go('home');
 }
 async function askLogin(back){
   // Modo de testes: em vez do ecrã de registo, cria uma conta de teste e continua

@@ -182,6 +182,23 @@ const initial=()=>[
  mk('OSP-B8','21:30','Sónia Lima',4,[['t3',4]],'confirmada','novo',null,'Alergia: frutos secos.'),
  mk('OSP-B9','19:30','Pedro Dias',2,[['t4',2]],'cancelada','novo',null)
 ];
+const ALG={gluten:'Glúten',crustaceos:'Crustáceos',ovos:'Ovos',peixe:'Peixe',amendoim:'Amendoim',soja:'Soja',leite:'Leite/lactose',frutos_casca_rija:'Frutos de casca rija',aipo:'Aipo',mostarda:'Mostarda',sesamo:'Sésamo',sulfitos:'Sulfitos',tremocos:'Tremoços',moluscos:'Moluscos'};
+const AMBR={mar:'Perto do mar',centro:'Zona central',tranquilo:'Tranquilo',esplanada:'Esplanada',familiar:'Familiar',vista:'Com vista'};
+function aeOf(d){S.ae=S.ae||{};return S.ae[d.id]||(S.ae[d.id]={al:new Set(d.al||[]),tg:new Set(d.tg||[]),set:Array.isArray(d.al)})}
+function algEditor(d){
+  const e=aeOf(d);
+  return `<details class="alg" ${S.algOpen===d.id?'open':''} style="flex:1 1 100%;width:100%;margin:6px 0"><summary class="meta">Alergénios e dieta: ${e.set?(e.al.size?[...e.al].map(k=>ALG[k]).join(', '):'sem alergénios'):'<b>por indicar</b>'}</summary>
+  <p class="meta" style="margin:6px 0">Os clientes com alergias são avisados. Marque o que o prato contém, ou «Sem alergénios».</p>
+  <div style="display:flex;flex-wrap:wrap;gap:6px">${Object.keys(ALG).map(k=>`<button class="btn ghost" style="min-height:36px;padding:4px 10px" data-a="algt" data-v="${d.id}|${k}" aria-pressed="${e.al.has(k)}">${e.al.has(k)?'✓ ':''}${ALG[k]}</button>`).join('')}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn ghost" style="min-height:36px;padding:4px 10px" data-a="algd" data-v="${d.id}|vegetariano" aria-pressed="${e.tg.has('vegetariano')}">${e.tg.has('vegetariano')?'✓ ':''}Vegetariano</button><button class="btn ghost" style="min-height:36px;padding:4px 10px" data-a="algd" data-v="${d.id}|vegano" aria-pressed="${e.tg.has('vegano')}">${e.tg.has('vegano')?'✓ ':''}Vegano</button></div>
+  <button class="btn" style="margin-top:8px" data-a="algs" data-v="${d.id}">Guardar alergénios</button></details>`;
+}
+function ambPanel(){
+  if(!ON||!S.info)return '';
+  if(!S.amb)S.amb=new Set(S.info.ambiente||[]);
+  return `<div class="panel" style="margin-bottom:12px"><h3 style="font-size:17px;margin:0 0 4px">Ambiente do restaurante</h3><p class="meta" style="margin:0 0 8px">Ajuda a sugerir o seu restaurante a quem procura este tipo de local (por exemplo, perto do mar).</p>
+  <div style="display:flex;flex-wrap:wrap;gap:6px">${Object.keys(AMBR).map(k=>`<button class="btn ghost" style="min-height:36px;padding:4px 10px" data-a="ambt" data-v="${k}" aria-pressed="${S.amb.has(k)}">${S.amb.has(k)?'✓ ':''}${AMBR[k]}</button>`).join('')}</div><button class="btn" style="margin-top:8px" data-a="ambs">Guardar ambiente</button></div>`;
+}
 const CATS=['Entradas','Pratos principais','Sobremesas','Bebidas','Refrigerantes e águas','Vinhos'];
 let MENU=[
  {id:'t1',cat:'Entradas',name:'Pastéis de bacalhau',price:7.5,stock:24,on:true},
@@ -451,6 +468,7 @@ function menu(){
     <details style="margin-top:8px"><summary class="meta">Alterar o PIN</summary><div class="form"><label class="lbl">PIN atual<input type="password" id="pin-old" inputmode="numeric" maxlength="6" autocomplete="off"></label><label class="lbl">Novo PIN<input type="password" id="pin-new" inputmode="numeric" maxlength="6" autocomplete="off"></label><button class="btn ghost" data-a="chpin">Alterar PIN</button></div></details>`
   :`<div class="note"><b>Ainda não tem PIN do responsável.</b> Crie um PIN de 6 dígitos que só o responsável conhece. Sem PIN não é possível alterar preços nem descrições. Se o esquecer, a administração repõe-no.</div>
   <div class="form"><label class="lbl">Novo PIN (6 dígitos)<input type="password" id="pin-new" inputmode="numeric" maxlength="6" autocomplete="off"></label><label class="lbl">Repetir o PIN<input type="password" id="pin-new2" inputmode="numeric" maxlength="6" autocomplete="off"></label><button class="btn" data-a="setpin">Criar PIN</button></div>`}</div>`:''}
+  ${ambPanel()}
   <div class="two"><div>${l.map(d=>{
     const st=!d.on?['Indisponível','p-bad']:d.stock<=(d.low??3)?['Stock baixo','p-cheg']:['À venda','p-sent'];
     return `<div class="panel mi"><div style="min-width:0"><h4>${esc(d.name)}</h4><span class="meta">${d.cat}</span></div><span class="pill ${st[1]}">${st[0]}</span>
@@ -459,6 +477,7 @@ function menu(){
     <label class="lbl" style="flex:1 1 100%">Descrição (o cliente vê)<textarea id="dd-${d.id}" maxlength="200" ${d.locked?'disabled':''}>${esc(d.desc)}</textarea></label>
     <label class="lbl">Preço (€)<input type="number" id="dp-${d.id}" step="0.01" min="0" value="${d.price}" ${d.locked?'disabled':''}></label>
     ${d.locked?`<span class="pill p-done">Trancado${d.lockedBy==='administração'?' pela administração':''}</span>${d.lockedBy==='administração'?'':`<button class="btn ghost" data-a="unlock" data-v="${d.id}">Destrancar para editar</button>`}`:`<button class="btn" data-a="savedish" data-v="${d.id}">Submeter e trancar</button>`}</div>`:''}
+    ${ON?algEditor(d):''}
     <div class="ctl">${ON?'':`<label class="lbl">Preço (€)<input type="number" step="0.1" min="0" value="${d.price}" data-price="${d.id}" aria-label="Preço de ${esc(d.name)}"></label>`}
     <div class="lbl">Stock hoje<span class="stepper"><button data-a="stk" data-v="${d.id}|-1" aria-label="Menos">−</button><span class="num">${d.stock}</span><button data-a="stk" data-v="${d.id}|1" aria-label="Mais">+</button></span></div>
     <label class="lbl">Avisar abaixo de<input type="number" min="0" value="${d.low??3}" data-low="${d.id}" aria-label="Avisar stock baixo de ${esc(d.name)}"></label>
@@ -593,7 +612,7 @@ async function loadAll(first){
     try{S.testMode=!!(await OSP.get('/api/modo')).teste}catch(e){}
     S.info=info;if(info.prepMin)PREP=info.prepMin;TABLES=info.tables.map(t=>({id:t.id,n:t.seats,online:t.online}));S.closed=new Set(info.closedDays||[]);S.now=nowReal();
     DISH={};bk.forEach(b=>b.lines.forEach(l=>DISH[l.dishId]=[l.name,l.unitCents/100]));
-    MENU=menu.map(d=>({id:d.id,cat:d.category,name:d.name,price:d.priceCents/100,stock:d.stock,low:d.lowAt??3,on:d.enabled,desc:d.description||'',locked:!!d.locked,lockedBy:d.lockedBy||''}));
+    MENU=menu.map(d=>({id:d.id,cat:d.category,name:d.name,price:d.priceCents/100,stock:d.stock,low:d.lowAt??3,on:d.enabled,desc:d.description||'',locked:!!d.locked,lockedBy:d.lockedBy||'',al:d.allergens===undefined?null:d.allergens,tg:d.tags||[]}));
     S.hist=await api('GET','/api/restaurante/menu/historico').catch(()=>[]);
     S.stk=await api('GET','/api/restaurante/stock?dias=7').catch(()=>null);
     MENU.forEach(d=>{if(!DISH[d.id])DISH[d.id]=[d.name,d.price]});
@@ -636,6 +655,11 @@ function realAction(a,v){
     case 'payevery':go('/api/restaurante/transferencias',{cada:+v},'Preferência guardada');S.fin=null;api('GET','/api/restaurante/financas').then(f=>{S.fin=f;render()}).catch(()=>{});return true;
     case 'serve':{const r=bk(v);if(r.servico&&r.servico.descontoPct>0&&!confirm('Há '+r.servico.minutos+' min de espera: será aplicado um desconto de '+r.servico.descontoPct+'% ao cliente. Confirmar entrega?'))return true;go('/api/restaurante/reservas/'+r.id+'/cozinha',{estado:'servido'},'Pratos entregues');return true}
     case 'serveOLD':go('/api/restaurante/reservas/'+bk(v).id+'/cozinha',{estado:'servido'},'Pratos entregues');return true;
+    case 'algt':{const [id,k]=v.split('|');const e=aeOf(MENU.find(m=>m.id===id));e.set=true;S.algOpen=id;e.al.has(k)?e.al.delete(k):e.al.add(k);render();return true}
+    case 'algd':{const [id,k]=v.split('|');const e=aeOf(MENU.find(m=>m.id===id));S.algOpen=id;e.tg.has(k)?e.tg.delete(k):e.tg.add(k);render();return true}
+    case 'algs':{const e=aeOf(MENU.find(m=>m.id===v));(async()=>{try{await api('POST','/api/restaurante/pratos/'+v+'/alergenios',{allergens:[...e.al],tags:[...e.tg]});e.set=true;S.algOpen=null;toast('Alergénios guardados');delete S.ae[v];await loadAll()}catch(x){toast(x.message)}})();return true}
+    case 'ambt':{if(!S.amb)S.amb=new Set(S.info.ambiente||[]);S.amb.has(v)?S.amb.delete(v):S.amb.add(v);render();return true}
+    case 'ambs':{(async()=>{try{await api('POST','/api/restaurante/ambiente',{ambiente:[...S.amb]});toast('Ambiente guardado');S.amb=null;await loadAll()}catch(x){toast(x.message)}})();return true}
     case 'setpin':{const a1=$('#pin-new').value,a2=$('#pin-new2').value;if(!/^\d{6}$/.test(a1)){toast('O PIN tem de ter 6 dígitos');return true}if(a1!==a2){toast('Os dois PIN não coincidem');return true}go('/api/restaurante/pin',{pin:a1},'PIN criado. Guarde-o: só o responsável o deve conhecer');return true}
     case 'chpin':{const o=$('#pin-old').value,n=$('#pin-new').value;if(!/^\d{6}$/.test(o)||!/^\d{6}$/.test(n)){toast('Os PIN têm 6 dígitos');return true}go('/api/restaurante/pin',{pin:n,atual:o},'PIN alterado');return true}
     case 'savedish':{(async()=>{try{const g=x=>document.getElementById(x+v);const price=parseFloat(g('dp-').value);const pin=pinVal();
