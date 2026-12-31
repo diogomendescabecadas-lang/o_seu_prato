@@ -37,7 +37,13 @@ document.addEventListener('click',function(ev){
   if(a==='sair'){OSP.store.set('osp_akey','');key='';render();return}
   b.disabled=true;err='';
   OSP.post('/api/admin/atalho',{area:a},key).then(function(r){
-    if(a==='cliente'){OSP.store.set('osp_token',r.token);location.href='cliente.html'}
+    if(a==='cliente'){
+      OSP.get('/api/restaurantes',r.token).then(function(l){
+        var ok=Array.isArray(l)&&l.length===1&&l[0].id==='rest-atalho';
+        if(!ok){err='O servidor no Render ainda NÃO está atualizado (o cliente de atalho veria '+(l&&l.length?l.map(function(x){return x.name}).join(', '):'nenhum restaurante')+'). Substitua o servidor.js no repositório privado e espere o deploy terminar. Não fiz o login para não o enganar.';render();return}
+        OSP.store.set('osp_token',r.token);location.href='cliente.html'
+      }).catch(function(e){err=e.message;render()});
+    }
     else if(a==='restaurante'){OSP.store.set('osp_rkey',r.token);location.href='restaurante.html'}
     else if(a==='apoio'){try{sessionStorage.setItem('osp_eq',r.token)}catch(x){}location.href='equipa.html'}
     else{try{sessionStorage.setItem('osp_vtok',r.token)}catch(x){}location.href='vendedor.html'}
