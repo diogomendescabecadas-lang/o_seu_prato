@@ -296,7 +296,7 @@ const CATS=['Entradas','Pratos principais','Sobremesas','Bebidas','Refrigerantes
 const CAT_MAP={'entradas':'Entradas','para partilhar':'Entradas','para começar':'Entradas','para comecar':'Entradas','pratos':'Pratos principais','pratos principais':'Pratos principais','brasa':'Pratos principais','massas':'Pratos principais','sobremesas':'Sobremesas','bebidas':'Bebidas','cervejas':'Bebidas','refrigerantes':'Refrigerantes e águas','águas':'Refrigerantes e águas','aguas':'Refrigerantes e águas','refrigerantes e águas':'Refrigerantes e águas','refrigerantes e aguas':'Refrigerantes e águas','vinhos':'Vinhos','vinho':'Vinhos'};
 const catOf=s=>CAT_MAP[String(s||'').trim().toLowerCase()]||'Pratos principais';
 function normMenu(m){const by={};m.forEach(g=>{const k=catOf(g.cat);(by[k]=by[k]||[]).push(...g.items)});return CATS.filter(k=>by[k]).map(k=>({cat:k,items:by[k]}))}
-function buildCats(menu,rid){const by={};menu.forEach(d=>{const k=catOf(d.category);(by[k]=by[k]||[]).push({id:rid+':'+d.id,name:d.name,desc:d.description||'',price:OSP.cents(d.priceCents),hue:[...d.id].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%360,7),out:d.soldOut,al:d.allergens===undefined?null:d.allergens,tg:d.tags||[]})});return CATS.filter(k=>by[k]).map(k=>({cat:k,items:by[k]}))}
+function buildCats(menu,rid){const by={};menu.forEach(d=>{const k=catOf(d.category);(by[k]=by[k]||[]).push({id:rid+':'+d.id,name:d.name,desc:d.description||'',price:OSP.cents(d.priceCents),hue:[...d.id].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%360,7),out:d.soldOut,al:d.allergens===undefined?null:d.allergens,tg:d.tags||[],ra:d.category})});return CATS.filter(k=>by[k]).map(k=>({cat:k,items:by[k]}))}
 /* Exemplo (só sem servidor): bebidas e vinhos e coordenadas aproximadas */
 const DEMO_LL={tasca:[38.7098,-9.1298],brasa:[41.1472,-8.6155],mare:[38.6968,-9.4215],oliveira:[38.7160,-9.1495],izakaya:[41.1423,-8.6143],massa:[38.7165,-9.1655]};
 const DEMO_BEB=[{cat:'Bebidas',items:[{id:'_b1',name:'Sumo de laranja natural',desc:'Espremido na hora.',price:3.5,hue:30},{id:'_b2',name:'Cerveja de pressão',desc:'Imperial, 0,3 L.',price:2.2,hue:45}]},{cat:'Refrigerantes e águas',items:[{id:'_b3',name:'Água mineral 0,5 L',desc:'',price:1.5,hue:200},{id:'_b4',name:'Refrigerante (lata)',desc:'Cola, laranja ou limão.',price:2.2,hue:10}]},{cat:'Vinhos',items:[{id:'_b5',name:'Vinho tinto da casa (copo)',desc:'Alentejo.',price:4.5,hue:350},{id:'_b6',name:'Vinho branco (garrafa)',desc:'Vinho Verde.',price:16,hue:70}]}];
@@ -421,7 +421,7 @@ function restCard(r){
   const fav=S.favs.has(r.id);const dk=distKm(r);
   return `<article class="card"><button class="cover" style="${bg(r.hue)};width:100%" data-a="open" data-v="${r.id}" aria-label="Abrir ${esc(r.name)}">${plate(r.hue)}<span class="tag">${r.cuisine}</span></button>
   <div class="cbody"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${r.name}</h3><button class="favb" style="position:static;background:var(--surface2);color:var(--ink)" data-a="fav" data-v="${r.id}" aria-pressed="${fav}" aria-label="Favorito">${ic.heart}</button></div>
-  <div class="meta"><span class="star num">${rt(r)}</span>${r.n?`<span class="num">(${r.n})</span>`:''}${ON?'':`<span>${'€'.repeat(r.price)}</span>`}${dk!=null?`<span class="num">a ${fmtKm(dk)}</span>`:ON?'':`<span>${r.dist}</span>`}</div>
+  <div class="meta">${bestOffer(r)?`<span style="color:var(--terra);font-weight:700">${featOffer(r)?'Em destaque · ':''}até −${bestOffer(r)}%</span>`:''}<span class="star num">${rt(r)}</span>${r.n?`<span class="num">(${r.n})</span>`:''}${ON?'':`<span>${'€'.repeat(r.price)}</span>`}${dk!=null?`<span class="num">a ${fmtKm(dk)}</span>`:ON?'':`<span>${r.dist}</span>`}</div>
   <div class="meta">${r.city}${(r.amb||[]).length?' · '+r.amb.map(a=>AMBL[a]).filter(Boolean).join(', '):''}</div></div></article>`;
 }
 function filtered(){
@@ -429,7 +429,8 @@ function filtered(){
   const l=R.filter(r=>(S.cu==='Todos'||r.cuisine===S.cu)&&(!q||(r.name+r.cuisine+r.city+r.menu.map(c=>c.items.map(d=>d.name).join(' ')).join(' ')).toLowerCase().includes(q)));
   if(S.me)return l.slice().sort((a,b)=>(distKm(a)??1e9)-(distKm(b)??1e9));
   const sg=(S.taste&&S.taste.sugestoes||[]).map(x=>x.id);
-  return (sg.length&&S.cu==='Todos'&&!q)?l.slice().sort((a,b)=>(sg.includes(b.id)?1:0)-(sg.includes(a.id)?1:0)):l;
+  const sc=r=>(featOffer(r)?2:0)+(sg.includes(r.id)&&S.cu==='Todos'&&!q?1:0);
+  return l.some(r=>sc(r))?l.slice().sort((a,b)=>sc(b)-sc(a)):l;
 }
 function mapBox(){return `<div id="map" class="mapbox" role="application" aria-label="Mapa de restaurantes"></div><p class="meta" id="mapnote" style="margin-top:8px"></p>`}
 function listHTML(){
@@ -623,11 +624,28 @@ function restaurant(){
 }
 const STEPS=['Mesa','Pedido','Resumo','Pagamento'];
 function prog(n){return `<div class="progress" aria-label="Passo ${n} de 4: ${S.take&&n===1?'Recolha':STEPS[n-1]}">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`}
+
+/* ---------- Ofertas do restaurante (opcionais; o desconto é pago pelo restaurante) ---------- */
+const PEXCL=['Bebidas','Refrigerantes e águas','Vinhos'];
+function offerPct(r,iso,time){
+  if(!r||!r.ofs||!r.ofs.length)return 0;
+  const wd=new Date(iso+'T12:00:00Z').getUTCDay();let b=0;
+  r.ofs.forEach(o=>{if(o.dias.includes(wd)&&time>=o.de&&time<=o.ate&&o.pct>b)b=o.pct});
+  return b;
+}
+const bestOffer=r=>(r.ofs||[]).reduce((m,o)=>Math.max(m,o.pct),0);
+const featOffer=r=>(r.ofs||[]).some(o=>o.destaque);
+function cartPromo(r){
+  if(!r||!S.time)return {pct:0,eur:0};
+  const pct=offerPct(r,OSP.isoDate(dates()[S.date]),S.time);if(!pct)return {pct:0,eur:0};
+  let c=0;Object.entries(S.cart).forEach(([id,q])=>{const d=dishIndex[id];if(d&&!PEXCL.includes(d.ra))c+=Math.round(Math.round(d.price*100)*pct/100)*q});
+  return {pct,eur:c/100};
+}
 function summary(r,withBtn,label,act){
   const items=Object.entries(S.cart).map(([id,q])=>`<div class="line"><span>${q} × ${dishIndex[id].name}</span><span class="num">${eur(dishIndex[id].price*q)}</span></div>`).join('');
   const tot=cartTotal();const disc=S.usePts?Math.min(S.points,Math.floor(tot*20))/20:0;
-  const fee=0;const pay=Math.max(0,tot-disc+fee);
-  return {items,tot,disc,pay};
+  const pm=cartPromo(r);const fee=0;const pay=Math.max(0,tot-pm.eur-disc+fee);
+  return {items,tot,disc,pay,promo:pm.eur,promoPct:pm.pct};
 }
 function tableLine(){
   const ds=dates();
@@ -644,7 +662,7 @@ function reserve(){
   <div class="two"><div><h1 style="font-size:28px;margin-bottom:4px">${S.take?'Take away':'Reservar mesa'}</h1><p class="meta" style="margin:0 0 12px">${S.take?'Escolha o dia e a hora a que vem recolher. Não precisa de mesa. Depois escolhe os pratos.':'Primeiro escolha o dia, as pessoas e a hora. Depois escolhe os pratos.'}</p>
   <div class="panel"><h3>Dia</h3><div class="opts">${ds.map((d,i)=>`<button class="opt" data-a="date" data-v="${i}" aria-pressed="${S.date===i}">${dayLabel(d,i)}<small>${d.getDate()}/${d.getMonth()+1}</small></button>`).join('')}</div></div>
   ${S.take?'':`<div class="panel"><h3>Pessoas</h3><span class="stepper"><button data-a="party" data-v="-1" aria-label="Menos">−</button><span class="num">${S.party}</span><button data-a="party" data-v="1" aria-label="Mais">+</button></span></div>`}
-  <div class="panel"><h3>${S.take?'Hora de recolha':'Hora de chegada'}</h3>${loadingSlots?`<p class="meta">${S.take?'A ver as horas de recolha…':'A ver as mesas livres…'}</p>`:any?`<div class="opts">${sl.map(x=>`<button class="opt num" data-a="time" data-v="${x.t}" aria-pressed="${S.time===x.t}" ${x.free&&x.left>=Math.ceil(S.party/2)?'':'disabled'}>${x.t}</button>`).join('')}</div><p class="meta" style="margin-bottom:0">${S.take?'Escolha a hora a que passa a recolher o pedido.':`Os horários riscados não têm mesa livre para ${S.party} ${S.party>1?'pessoas':'pessoa'}.`}${ON&&S.liveOk?' <b style="color:var(--olive)">● Atualizado em direto</b>':''}</p>`:`<div class="note">${S.take?'Não há horas de recolha para este dia: o restaurante pode já estar fechado. Experimente outro dia.':'Não há horas livres para este dia e este número de pessoas: o restaurante pode estar cheio ou já fora do horário. Experimente outro dia ou menos pessoas.'}</div>`}</div>
+  <div class="panel"><h3>${S.take?'Hora de recolha':'Hora de chegada'}</h3>${loadingSlots?`<p class="meta">${S.take?'A ver as horas de recolha…':'A ver as mesas livres…'}</p>`:any?`<div class="opts">${sl.map(x=>`<button class="opt num" data-a="time" data-v="${x.t}" aria-pressed="${S.time===x.t}" ${x.free&&x.left>=Math.ceil(S.party/2)?'':'disabled'}>${x.t}${(()=>{const pp=offerPct(rest(S.crid),OSP.isoDate(dates()[S.date]),x.t);return pp?`<small style="display:block;font-size:11px;color:var(--olive);font-weight:700">−${pp}%</small>`:''})()}</button>`).join('')}</div><p class="meta" style="margin-bottom:0">${S.take?'Escolha a hora a que passa a recolher o pedido.':`Os horários riscados não têm mesa livre para ${S.party} ${S.party>1?'pessoas':'pessoa'}.`}${ON&&S.liveOk?' <b style="color:var(--olive)">● Atualizado em direto</b>':''}</p>${(bestOffer(rest(S.crid))&&!S.take)||(bestOffer(rest(S.crid))&&S.take)?'<p class="meta" style="margin:6px 0 0"><b style="color:var(--olive)">−%</b> = oferta do restaurante nessa hora: desconto nos pratos (bebidas a preço normal).</p>':''}`:`<div class="note">${S.take?'Não há horas de recolha para este dia: o restaurante pode já estar fechado. Experimente outro dia.':'Não há horas livres para este dia e este número de pessoas: o restaurante pode estar cheio ou já fora do horário. Experimente outro dia ou menos pessoas.'}</div>`}</div>
   <div class="panel"><h3>Nota para o restaurante</h3><textarea id="note" placeholder="Alergias, cadeira de bebé, aniversário…">${esc(S.note)}</textarea></div></div>
   <div class="sticky"><div class="panel"><h3>${S.take?'O seu take away':'A sua mesa'}</h3><div class="line"><span>Restaurante</span><b>${r.name}</b></div>${S.take?'':`<div class="line"><span>Pessoas</span><b>${S.party}</b></div>`}${S.time?`<div class="line"><span>Quando</span><b>${ds[S.date].toLocaleDateString('pt-PT',{weekday:'short',day:'numeric',month:'short'})} · ${S.time}</b></div>`:`<div class="meta">Escolha uma hora para continuar.</div>`}</div>
   <button class="btn" data-a="go" data-v="order" ${S.time?'':'disabled'}>Continuar: escolher os pratos</button></div></div>`;
@@ -667,7 +685,7 @@ function cart(){
   <div class="two"><div><h1 style="font-size:28px;margin-bottom:12px">Resumo</h1>
   <div class="panel"><h3>${S.take?'Take away':'Mesa reservada'}</h3><div class="line"><span>Restaurante</span><b>${r.name}</b></div><div class="line"><span>Quando</span><b>${tableLine()}</b></div>${S.note?`<div class="meta">Nota: ${esc(S.note)}</div>`:''}<div class="acts"><button class="btn ghost" data-a="go" data-v="reserve">${S.take?'Mudar hora':'Mudar mesa'}</button></div></div>
   <div class="panel"><h3>O seu pedido</h3>${cartAlert()}${Object.entries(S.cart).map(([id,q])=>{const d=dishIndex[id];return `<div class="line" style="align-items:center"><div style="min-width:0"><b>${d.name}</b><div class="meta num">${eur(d.price)}</div></div><span class="stepper"><button data-a="sub" data-v="${id}" aria-label="Retirar">−</button><span class="num">${q}</span><button data-a="add" data-v="${id}" aria-label="Juntar">+</button></span></div>${ON?`<input class="dnote" data-dn="${id}" maxlength="160" autocomplete="off" aria-label="Comentário para o restaurante sobre ${esc(d.name)}" placeholder="Comentário para o restaurante (alteração ou intolerância)" value="${esc((S.dn||{})[id]||'')}">`:''}`}).join('')}${ON?'<p class="meta" style="margin:8px 0 0">Ex.: «sem glúten», «sem cebola», «bem passado». O restaurante vê isto na cozinha. Em caso de alergia grave, confirme também com o restaurante.</p>':''}</div></div>
-  <div class="sticky"><div class="panel"><div class="line total"><span>Total dos pratos</span><span class="num">${eur(s.tot)}</span></div><div class="meta">${S.take?'O restaurante recebe o pedido e prepara-o para a hora de recolha.':'O restaurante recebe a reserva da mesa e o pedido ao mesmo tempo.'}</div></div><button class="btn" data-a="go" data-v="pay">Continuar para pagamento</button></div></div>`;
+  <div class="sticky"><div class="panel"><div class="line total"><span>Total dos pratos</span><span class="num">${eur(s.tot)}</span></div>${s.promo?`<div class="line" style="color:var(--olive)"><span>Oferta (−${s.promoPct}%)</span><span class="num">−${eur(s.promo)}</span></div>`:''}<div class="meta">${S.take?'O restaurante recebe o pedido e prepara-o para a hora de recolha.':'O restaurante recebe a reserva da mesa e o pedido ao mesmo tempo.'}</div></div><button class="btn" data-a="go" data-v="pay">Continuar para pagamento</button></div></div>`;
 }
 
 /* Dividir a conta: partes iguais, pedidos MB WAY (simulados). Os telemóveis dos outros não são guardados. */
@@ -719,6 +737,7 @@ function pay(){
   ${splitPanel(s)}
   ${ON?'':`<div class="panel"><h3>Pontos Prato</h3><button class="method" data-a="pts" aria-pressed="${S.usePts}"><span class="mi">★</span><span><b>Usar ${Math.min(S.points,Math.floor(s.tot*20))} pontos</b><small>Desconto de ${eur(maxDisc)} · tem ${S.points} pontos</small></span></button></div>`}</div>
   <div class="sticky"><div class="panel"><h3>${r.name}</h3><div class="meta" style="margin-bottom:8px">${ds[S.date].toLocaleDateString('pt-PT',{weekday:'short',day:'numeric',month:'short'})} · ${S.take?'Take away · recolha às '+S.time:S.time+' · '+S.party+' '+(S.party>1?'pessoas':'pessoa')}</div>${s.items}
+  ${s.promo?`<div class="line" style="color:var(--olive)"><span>Oferta do restaurante (−${s.promoPct}%)</span><span class="num">−${eur(s.promo)}</span></div>`:''}
   ${s.disc?`<div class="line" style="color:var(--olive)"><span>Pontos</span><span class="num">−${eur(s.disc)}</span></div>`:''}
   <div class="line total"><span>A pagar</span><span class="num">${eur(s.pay)}</span></div><div class="meta">Ganha ${earn} pontos com esta refeição.</div></div>
   <button class="btn" data-a="confirm">${S.split.on?'Pagar '+eur(splitShares(s.pay).mine/100)+' e pedir '+(S.split.n-1)+' MB WAY':'Pagar '+eur(s.pay)}</button><p class="meta" style="text-align:center">${ON?'Pagamento simulado: o prestador real ainda não está ligado.':'Pagamento simulado neste protótipo.'}</p></div></div>`;
@@ -874,7 +893,7 @@ async function loadData(){
       const menu=await OSP.get('/api/restaurantes/'+encodeURIComponent(r.id)+'/menu');
       const cats=buildCats(menu,r.id);
       return {id:r.id,name:r.name,cuisine:r.cuisine,city:r.city,addr:r.address,rating:0,n:0,price:2,dist:'',hue:hueOf(r.id),
-        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,phone:r.phone||'',closedW:r.closedWeekdays||'',rush:r.rushMin||0,amb:r.ambiente||[],prep:r.prepMin||0,menu:cats,reviews:[]};
+        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,phone:r.phone||'',closedW:r.closedWeekdays||'',rush:r.rushMin||0,amb:r.ambiente||[],ofs:r.ofertas||[],prep:r.prepMin||0,menu:cats,reviews:[]};
     }));
     R.length=0;R.push(...full);indexData();
     if(S.token){try{S.user=await OSP.get('/api/eu',S.token);S.points=S.user.points;await loadOrders()}catch(e){if(e.status===401){S.token='';OSP.store.set('osp_token','')}}}
@@ -894,7 +913,7 @@ async function quietReload(){
       const cats=buildCats(menu,r.id);
       const old=R.find(x=>x.id===r.id);
       return {id:r.id,name:r.name,cuisine:r.cuisine,city:r.city,addr:r.address,rating:old?old.rating:0,n:old?old.n:0,price:2,dist:'',hue:hueOf(r.id),
-        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,phone:r.phone||'',closedW:r.closedWeekdays||'',rush:r.rushMin||0,amb:r.ambiente||[],prep:r.prepMin||0,menu:cats,reviews:old?old.reviews:[]};
+        hours:r.openFrom+'–'+r.openTo,openFrom:r.openFrom,openTo:r.openTo,lat:r.lat??null,lng:r.lng??null,phone:r.phone||'',closedW:r.closedWeekdays||'',rush:r.rushMin||0,amb:r.ambiente||[],ofs:r.ofertas||[],prep:r.prepMin||0,menu:cats,reviews:old?old.reviews:[]};
     }));
     if(S.busy||S.loading)return;
     R.length=0;R.push(...full);indexData();if(S.screen==='home'&&S.view==='map')mapRefresh();else render();

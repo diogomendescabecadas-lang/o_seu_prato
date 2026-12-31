@@ -7,6 +7,7 @@ async function loadAll(first){
     ALR=await OSP.get('/api/admin/alertas',S.key).catch(()=>ALR);
     AGT=await OSP.get('/api/admin/equipa',S.key).catch(()=>[]);
     SELL=await OSP.get('/api/admin/vendedores',S.key).catch(()=>[]);
+    OFER=await OSP.get('/api/admin/ofertas',S.key).catch(()=>[]);
     APPR=await OSP.get('/api/admin/avaliacoes-app',S.key).catch(()=>null);
     MODT=await OSP.get('/api/admin/modo-teste',S.key).catch(()=>({teste:false,ate:0}));
     if(SELL.length){try{const x=await OSP.get('/api/admin/vendedores/'+SELL[0].id,S.key);SELL[0].regras=x.regras}catch(e){}}
@@ -124,7 +125,7 @@ async function realAction(a,v,t){
 function render(){
   if(ON&&!S.key){$('#app').innerHTML=loginView();return}
   if(ON&&S.loading){$('#app').innerHTML='<main><div class="empty">A carregar…</div></main>';return}
-  const body={geral,rest,cli,res,disp,pag,com,menus,apoio,pub,alertas,equipa,vend:vendedores,rel}[S.tab]();
+  const body={geral,rest,cli,res,disp,pag,com,menus,apoio,pub,alertas,equipa,vend:vendedores,ofer:ofertasTab,rel}[S.tab]();
   $('#app').innerHTML=header()+alertBanner()+`<main>${body}</main>`;
   const q=$('#q');if(q)q.addEventListener('input',e=>{S.q=e.target.value;const t=S.q.trim().toLowerCase();$('#cl').innerHTML=cliList(CL.filter(c=>!t||(c.name+c.city).toLowerCase().includes(t)))});
 }

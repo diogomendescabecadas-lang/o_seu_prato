@@ -116,3 +116,18 @@ function modoTestePanel(){
   <div class="meta">Enquanto está ligado (24 h, desliga sozinho): o cliente entra sem registo (conta de teste automática) e os restaurantes registados em modo rápido ficam logo ativos, com 6 pratos de exemplo, sem completar o formulário. Use só para testes: não deixe ligado com clientes reais.</div>
   <div class="acts">${on?'<button class="btn danger" data-a="mtoff">Desligar modo de testes</button>':'<button class="btn ok" data-a="mton">Ligar modo de testes (24 h)</button>'}</div></div>`;
 }
+
+/* Separador Ofertas: descontos que cada restaurante escolheu dar aos clientes (pagos pelo restaurante) */
+let OFER=[];
+function ofertasTab(){
+  if(!ON)return '<div class="empty">As ofertas ficam disponíveis quando o serviço estiver ligado.</div>';
+  const eu=c=>(c/100).toFixed(2).replace('.',',')+' €';
+  const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const tot=OFER.reduce((a,o)=>({d:a.d+o.descontoCents,n:a.n+o.pedidosComOferta,f:a.f+o.faturacaoComOfertaCents,c:a.c+o.comissaoComOfertaCents}),{d:0,n:0,f:0,c:0});
+  const rows=OFER.map(o=>`<div class="panel"><div class="row"><div style="min-width:0"><h3 style="font-size:17px">${esc(o.nome)}${o.emDestaque?' · <span style="color:var(--terra)">em destaque</span>':''}</h3><div class="meta">${esc(o.cidade||'')} · ${o.ofertasAtivas} oferta${o.ofertasAtivas===1?'':'s'} ativa${o.ofertasAtivas===1?'':'s'}</div></div></div>
+  ${o.ofertas.map(p=>`<div class="meta">−${p.pct}% · ${p.dias.map(d=>WD[d]).join(', ')} · ${esc(p.de)}–${esc(p.ate)}${p.destaque?' · destaque':''}${p.ativa?'':' · pausada'}</div>`).join('')}
+  <div class="meta num" style="margin-top:8px">${o.pedidosComOferta} de ${o.pedidosTotal} pedidos com oferta (média −${o.mediaPct}%) · desconto dado ${eu(o.descontoCents)} · faturação com oferta ${eu(o.faturacaoComOfertaCents)} · a sua comissão ${eu(o.comissaoComOfertaCents)}</div></div>`).join('');
+  return `<p class="meta" style="margin-top:0">Ofertas opcionais dos restaurantes: desconto nos pratos (bebidas a preço normal), até 50%, pago pelo restaurante. A comissão calcula-se sobre o valor já com desconto.</p>
+  <div class="panel"><div class="meta num">Total: ${tot.n} pedidos com oferta · descontos dados ${eu(tot.d)} · faturação ${eu(tot.f)} · comissão ${eu(tot.c)}</div></div>
+  <h2 class="sec">Restaurantes com ofertas (${OFER.length})</h2>${OFER.length?`<div class="grid">${rows}</div>`:'<div class="empty">Nenhum restaurante criou ofertas ainda.</div>'}`;
+}
