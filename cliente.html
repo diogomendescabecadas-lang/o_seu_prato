@@ -888,7 +888,7 @@ function render(){
 async function loadData(){
   S.loading=true;S.err='';render();
   try{
-    const list=await OSP.get('/api/restaurantes');
+    const list=await OSP.get('/api/restaurantes',S.token||'');
     const full=await Promise.all(list.map(async r=>{
       const menu=await OSP.get('/api/restaurantes/'+encodeURIComponent(r.id)+'/menu');
       const cats=buildCats(menu,r.id);
@@ -907,7 +907,7 @@ async function quietReload(){
   const ae=document.activeElement;if(ae&&['INPUT','TEXTAREA'].includes(ae.tagName))return;
   if(!['home','rest','favs'].includes(S.screen))return;
   try{
-    const list=await OSP.get('/api/restaurantes');
+    const list=await OSP.get('/api/restaurantes',S.token||'');
     const full=await Promise.all(list.map(async r=>{
       const menu=await OSP.get('/api/restaurantes/'+encodeURIComponent(r.id)+'/menu');
       const cats=buildCats(menu,r.id);
@@ -925,7 +925,7 @@ async function rushRefresh(){
   if(!ON||S.busy||S.loading||document.hidden||!['reserve','order','cart','orders'].includes(S.screen))return;
   const ae=document.activeElement;if(ae&&['INPUT','TEXTAREA','SELECT'].includes(ae.tagName))return;
   try{
-    const list=await OSP.get('/api/restaurantes');let ch=false;
+    const list=await OSP.get('/api/restaurantes',S.token||'');let ch=false;
     list.forEach(x=>{const r=R.find(y=>y.id===x.id);if(r&&(r.rush!==(x.rushMin||0))){r.rush=x.rushMin||0;r.prep=x.prepMin||0;ch=true}});
     if(ch&&!S.busy)render();
   }catch(e){}
